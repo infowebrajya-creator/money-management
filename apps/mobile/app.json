@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "My Money",
+    "slug": "my-money-webrajya",
+    "version": "0.1.0",
+    "scheme": "mymoney",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.webrajya.mymoney"
+    },
+    "plugins": ["./plugins/with-notification-listener.js"]
+  }
+}
