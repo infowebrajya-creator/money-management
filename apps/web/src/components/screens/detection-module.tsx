@@ -18,31 +18,7 @@ import {
 import { formatINR, formatISTTime } from '@mymoney/ui';
 import { Badge, Button, Card } from '../ui/primitives';
 
-const INITIAL_INBOX: PendingDetectedTransaction[] = (() => {
-  const phonepe = parsePaymentNotification('user-1', 'acc-hdfc', {
-    packageName: 'com.phonepe.app',
-    title: 'PhonePe',
-    body: 'Paid ₹500 to Swiggy via UPI Ref 433198204999',
-    receivedAt: '2026-11-27T13:05:00+05:30',
-  });
-  const bank = parsePaymentNotification('user-1', 'acc-hdfc', {
-    packageName: 'com.hdfc.bank',
-    title: 'HDFC Bank Alert',
-    body: 'Rs. 500.00 debited from A/c **4821 to Swiggy UPI Ref 433198204999',
-    receivedAt: '2026-11-27T13:05:30+05:30',
-  });
-  const list: PendingDetectedTransaction[] = [];
-  if (phonepe) list.push(phonepe);
-  if (bank) {
-    const match = matchDetectedTransaction(bank, list);
-    if (match) {
-      bank.duplicateWarningOfId = match.matchedWithId;
-      bank.duplicateReason = match.reason;
-    }
-    list.push(bank);
-  }
-  return list;
-})();
+const INITIAL_INBOX: PendingDetectedTransaction[] = [];
 
 export function DetectionModule() {
   const [inbox, setInbox] = useState<PendingDetectedTransaction[]>(INITIAL_INBOX);
@@ -52,7 +28,7 @@ export function DetectionModule() {
     { id: 'bank', name: 'Bank Notifications', pkg: 'HDFC / ICICI / SBI / Axis', enabled: true },
   ]);
   const [notifPerm, setNotifPerm] = useState(true);
-  const [csvText, setCsvText] = useState('date,description,debit,credit,ref\n2026-11-26,Blinkit Groceries,1845.00,0,433198204112\n2026-11-25,Salary Credit,0,125000.00,NEFT9910');
+  const [csvText, setCsvText] = useState('date,description,debit,credit,ref\n');
   const [importMsg, setImportMsg] = useState<string | null>(null);
 
   const handleConfirm = (id: string) => {

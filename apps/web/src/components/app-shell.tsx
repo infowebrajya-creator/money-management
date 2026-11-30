@@ -39,7 +39,8 @@ export type ScreenId =
   | 'reports'
   | 'ai-assistant'
   | 'profile'
-  | 'settings';
+  | 'settings'
+  | 'guide';
 
 const WEB_NAV_ITEMS: { id: ScreenId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -121,10 +122,10 @@ export function AppShell({
             }`}
           >
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--mm-surface-subtle)] text-xs font-medium text-[var(--mm-text-primary)]">
-              AS
+              AR
             </div>
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="truncate text-sm font-medium text-[var(--mm-text-primary)]">Aarav Sharma</div>
+              <div className="truncate text-sm font-medium text-[var(--mm-text-primary)]">Aryan Rajput</div>
               <div className="truncate text-xs text-[var(--mm-text-muted)]">INR &middot; Asia/Kolkata</div>
             </div>
           </button>

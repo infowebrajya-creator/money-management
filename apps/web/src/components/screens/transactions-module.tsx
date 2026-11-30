@@ -70,9 +70,9 @@ export function ReusableTransactionForm({
   );
 
   const [amountRupees, setAmountRupees] = useState(
-    initialDraft ? String(initialDraft.amountPaise / 100) : isIncomeMode ? '15000.00' : '450.00',
+    initialDraft ? String(initialDraft.amountPaise / 100) : '',
   );
-  const [accountId, setAccountId] = useState(initialDraft?.accountId ?? SAMPLE_ACCOUNTS[0]!.id);
+  const [accountId, setAccountId] = useState(initialDraft?.accountId ?? SAMPLE_ACCOUNTS[0]?.id ?? '');
   const [categoryId, setCategoryId] = useState(
     initialDraft?.categoryId ?? filteredCategories[0]?.id ?? '',
   );
@@ -80,7 +80,7 @@ export function ReusableTransactionForm({
     initialDraft?.paymentMethod ?? (isIncomeMode ? 'bank_transfer' : 'upi'),
   );
   const [merchant, setMerchant] = useState(
-    initialDraft?.merchantOrCounterparty ?? (isIncomeMode ? 'Client Retainer' : 'Blue Tokai Coffee'),
+    initialDraft?.merchantOrCounterparty ?? '',
   );
   const [dateStr, setDateStr] = useState(
     initialDraft ? initialDraft.occurredAt.slice(0, 10) : '2026-11-27',

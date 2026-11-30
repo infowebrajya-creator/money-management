@@ -13,12 +13,12 @@ export interface DashboardDataPayload {
   transactions: Transaction[];
   budgets: Budget[];
   upcomingBills: UpcomingBill[];
-  source: 'supabase' | 'sample_dev';
+  source: 'supabase' | 'local_empty';
 }
 
 /**
  * Fetches live user-isolated records from Supabase PostgreSQL when configured and authenticated.
- * Falls back to isolated UI sample data only in unconfigured/preview mode.
+ * Returns a clean empty state (no demo data) when unconfigured or starting a new account.
  */
 export async function loadDashboardData(): Promise<DashboardDataPayload> {
   if (!isSupabaseConfigured()) {
@@ -27,7 +27,7 @@ export async function loadDashboardData(): Promise<DashboardDataPayload> {
       transactions: SAMPLE_TRANSACTIONS,
       budgets: SAMPLE_BUDGETS,
       upcomingBills: SAMPLE_UPCOMING_BILLS,
-      source: 'sample_dev',
+      source: 'local_empty',
     };
   }
 
@@ -36,11 +36,11 @@ export async function loadDashboardData(): Promise<DashboardDataPayload> {
     const { data: userRes } = await supabase.auth.getUser();
     if (!userRes.user) {
       return {
-        accounts: SAMPLE_ACCOUNTS,
-        transactions: SAMPLE_TRANSACTIONS,
-        budgets: SAMPLE_BUDGETS,
-        upcomingBills: SAMPLE_UPCOMING_BILLS,
-        source: 'sample_dev',
+        accounts: [],
+        transactions: [],
+        budgets: [],
+        upcomingBills: [],
+        source: 'local_empty',
       };
     }
 
@@ -102,11 +102,11 @@ export async function loadDashboardData(): Promise<DashboardDataPayload> {
     return { accounts, transactions, budgets, upcomingBills, source: 'supabase' };
   } catch {
     return {
-      accounts: SAMPLE_ACCOUNTS,
-      transactions: SAMPLE_TRANSACTIONS,
-      budgets: SAMPLE_BUDGETS,
-      upcomingBills: SAMPLE_UPCOMING_BILLS,
-      source: 'sample_dev',
+      accounts: [],
+      transactions: [],
+      budgets: [],
+      upcomingBills: [],
+      source: 'local_empty',
     };
   }
 }

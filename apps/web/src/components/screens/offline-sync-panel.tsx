@@ -8,7 +8,7 @@ import { Button, Card } from '../ui/primitives';
 export function OfflineSyncStatusPanel() {
   const [online] = useState(true);
   const [counts, setCounts] = useState<SyncSummaryCounts>({
-    synced: 8,
+    synced: 0,
     pending: 0,
     failed: 0,
     retrying: 0,

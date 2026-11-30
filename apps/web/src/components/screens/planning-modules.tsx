@@ -209,8 +209,8 @@ export function SavingsAndDebtsModule() {
         name: goalName.trim(),
         targetPaise,
         currentPaise: 0,
-        linkedAccountId: SAMPLE_ACCOUNTS[0]!.id,
-        linkedAccountName: SAMPLE_ACCOUNTS[0]!.name,
+        linkedAccountId: SAMPLE_ACCOUNTS[0]?.id,
+        linkedAccountName: SAMPLE_ACCOUNTS[0]?.name ?? 'Primary Account',
         targetDate: goalDate,
         status: 'active',
         accentColor: '#2855E8',
@@ -227,7 +227,7 @@ export function SavingsAndDebtsModule() {
       userId: 'current-user',
       goal,
       amountPaise,
-      fromAccountId: SAMPLE_ACCOUNTS[1]!.id,
+      fromAccountId: SAMPLE_ACCOUNTS[1]?.id ?? SAMPLE_ACCOUNTS[0]?.id ?? 'primary',
       notes: 'Goal contribution transfer',
     });
     setGoals((prev) => prev.map((g) => (g.id === goal.id ? updatedGoal : g)));
@@ -240,7 +240,7 @@ export function SavingsAndDebtsModule() {
     if (!debtName.trim() || principalPaise <= 0) return;
     const { debt } = await recordDebtDisbursement(null, {
       userId: 'current-user',
-      accountId: SAMPLE_ACCOUNTS[0]!.id,
+      accountId: SAMPLE_ACCOUNTS[0]?.id ?? 'primary',
       counterpartyName: debtName.trim(),
       counterpartyPhone: debtPhone.trim() || undefined,
       direction: debtDir,
@@ -259,7 +259,7 @@ export function SavingsAndDebtsModule() {
     const { updatedDebt, payment } = await recordDebtRepayment(null, {
       userId: 'current-user',
       debt,
-      accountId: SAMPLE_ACCOUNTS[0]!.id,
+      accountId: SAMPLE_ACCOUNTS[0]?.id ?? 'primary',
       amountPaise,
     });
     setDebts((prev) => prev.map((d) => (d.id === debt.id ? updatedDebt : d)));

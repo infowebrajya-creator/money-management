@@ -1,44 +1,52 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Lock, Shield } from 'lucide-react';
+import { BookOpen, ChevronRight, Lock, Shield } from 'lucide-react';
 import { darkThemePresets, SAMPLE_USER } from '@mymoney/ui';
-import { Badge, Card } from '../ui/primitives';
+import { Badge, Button, Card } from '../ui/primitives';
 import { ThemeToggle, useTheme, type DarkPreset } from '../theme-provider';
+import type { ScreenId } from '../app-shell';
 
-export function ProfileScreen() {
+export function ProfileScreen({ onNavigate }: { onNavigate: (s: ScreenId) => void }) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Card className="flex items-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[var(--mm-surface-subtle)] text-lg font-medium text-[#C9A45C]">
-          AS
-        </div>
-        <div>
-          <h2 className="text-lg font-medium">{SAMPLE_USER.fullName}</h2>
-          <p className="text-sm text-[var(--mm-text-secondary)]">{SAMPLE_USER.email} &middot; {SAMPLE_USER.phone}</p>
-          <div className="mt-2 flex gap-2">
-            <Badge tone="blue">{SAMPLE_USER.currencyCode}</Badge>
-            <Badge tone="neutral">{SAMPLE_USER.timezone}</Badge>
+      <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[var(--mm-surface-subtle)] text-lg font-medium text-[#C9A45C]">
+            AR
+          </div>
+          <div>
+            <h2 className="text-lg font-medium">{SAMPLE_USER.fullName}</h2>
+            <p className="text-sm text-[var(--mm-text-secondary)]">{SAMPLE_USER.email}</p>
+            <div className="mt-2 flex gap-2">
+              <Badge tone="blue">{SAMPLE_USER.currencyCode}</Badge>
+              <Badge tone="neutral">{SAMPLE_USER.timezone}</Badge>
+            </div>
           </div>
         </div>
+        <Button variant="outline" size="sm" onClick={() => onNavigate('login')}>
+          Sign in / Switch account
+        </Button>
       </Card>
 
       <Card className="space-y-3">
         <h3 className="text-sm font-medium text-[var(--mm-text-secondary)]">Account summary</h3>
         <div className="flex justify-between text-sm">
-          <span className="text-[var(--mm-text-secondary)]">Linked accounts</span>
-          <span className="font-medium">4 active</span>
-        </div>
-        <div className="flex justify-between text-sm">
           <span className="text-[var(--mm-text-secondary)]">Data isolation</span>
           <span className="font-medium text-[var(--mm-success)]">Row-level security</span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-[var(--mm-text-secondary)]">Onboarding</span>
+          <button type="button" onClick={() => onNavigate('guide')} className="font-medium text-[#3B6BFF] hover:underline">
+            Open setup guide
+          </button>
         </div>
       </Card>
     </div>
   );
 }
 
-export function SettingsScreen() {
+export function SettingsScreen({ onNavigate }: { onNavigate: (s: ScreenId) => void }) {
   const { darkPreset, setDarkPreset } = useTheme();
   const [autoUpi, setAutoUpi] = useState(SAMPLE_USER.autoDetectUpi);
   const [alerts, setAlerts] = useState(SAMPLE_USER.monthlyBudgetAlert);
@@ -64,6 +72,24 @@ export function SettingsScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      {/* Setup Guide Entry Point in Settings */}
+      <Card className="flex items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--mm-surface-subtle)] text-[#3B6BFF]">
+            <BookOpen className="h-4 w-4" strokeWidth={1.5} />
+          </div>
+          <div>
+            <h3 className="text-sm font-medium">New account &amp; production setup guide</h3>
+            <p className="text-xs text-[var(--mm-text-secondary)]">
+              Step-by-step instructions to connect Supabase, add your accounts, and enable Samsung S23 UPI detection
+            </p>
+          </div>
+        </div>
+        <Button variant="primary" size="sm" onClick={() => onNavigate('guide')}>
+          Open guide <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+        </Button>
+      </Card>
+
       <Card className="space-y-4">
         <div className="flex items-center justify-between">
           <div>

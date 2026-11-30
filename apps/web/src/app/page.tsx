@@ -22,6 +22,7 @@ import {
 } from '@/components/screens/planning-modules';
 import { DetectionModule } from '@/components/screens/detection-module';
 import { AdvancedReportsModule, AiAssistantModule } from '@/components/screens/reports-ai-module';
+import { GuideModule } from '@/components/screens/guide-module';
 import { AnalyticsModule } from '@/components/screens/analytics-module';
 
 const SCREEN_META: Record<ScreenId, { title: string; subtitle: string }> = {
@@ -44,6 +45,7 @@ const SCREEN_META: Record<ScreenId, { title: string; subtitle: string }> = {
   'ai-assistant': { title: 'AI Financial Assistant', subtitle: 'Grounded answers from your authenticated ledger' },
   profile: { title: 'Profile', subtitle: 'Personal details & account status' },
   settings: { title: 'Settings', subtitle: 'Theme, alerts & security preferences' },
+  guide: { title: 'Setup Guide', subtitle: 'Step-by-step guide from a new account' },
 };
 
 export default function HomePage() {
@@ -71,8 +73,9 @@ export default function HomePage() {
       {screen === 'detection' && <DetectionModule />}
       {screen === 'reports' && <AdvancedReportsModule />}
       {screen === 'ai-assistant' && <AiAssistantModule />}
-      {screen === 'profile' && <ProfileScreen />}
-      {screen === 'settings' && <SettingsScreen />}
+      {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
+      {screen === 'settings' && <SettingsScreen onNavigate={setScreen} />}
+      {screen === 'guide' && <GuideModule onNavigate={setScreen} />}
     </AppShell>
   );
 }

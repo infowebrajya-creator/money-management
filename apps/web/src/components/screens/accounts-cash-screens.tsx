@@ -61,11 +61,22 @@ export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
   );
   const totalBalancePaise = useMemo(() => computeTotalBalancePaise(accounts), [accounts]);
   const cashAccount = useMemo(
-    () => accounts.find((a) => a.accountType === 'cash_wallet') ?? accounts[0]!,
+    () => accounts.find((a) => a.accountType === 'cash_wallet') ?? accounts[0] ?? null,
     [accounts],
   );
   const cashSummary = useMemo(
-    () => computeCashLedgerSummary(cashAccount, transactions),
+    () =>
+      cashAccount
+        ? computeCashLedgerSummary(cashAccount, transactions)
+        : {
+            openingCashPaise: 0,
+            cashReceivedPaise: 0,
+            cashWithdrawalsInPaise: 0,
+            cashExpensesPaise: 0,
+            cashDepositsOutPaise: 0,
+            cashAdjustmentsNetPaise: 0,
+            currentCashPaise: 0,
+          },
     [cashAccount, transactions],
   );
 
@@ -200,13 +211,15 @@ export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
 
   const handleCashAction = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!cashAccount) return;
     const amountPaise = Math.round((Number(cashActionRupees) || 0) * 100);
     if (amountPaise <= 0) return;
 
-    const bankAcc = accounts.find((a) => a.accountType === 'savings' || a.accountType === 'salary') ?? accounts[0]!;
+    const bankAcc = accounts.find((a) => a.accountType === 'savings' || a.accountType === 'salary') ?? accounts[0];
+    if (!bankAcc && (cashActionType === 'withdrawal' || cashActionType === 'deposit')) return;
     let newTx: Transaction;
 
-    if (cashActionType === 'withdrawal') {
+    if (cashActionType === 'withdrawal' && bankAcc) {
       newTx = {
         id: `tx-cw-${Date.now()}`,
         accountId: bankAcc.id,
@@ -221,7 +234,7 @@ export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
         status: 'posted',
         source: 'manual',
       };
-    } else if (cashActionType === 'deposit') {
+    } else if (cashActionType === 'deposit' && bankAcc) {
       newTx = {
         id: `tx-cd-${Date.now()}`,
         accountId: cashAccount.id,
@@ -284,12 +297,12 @@ export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
 
   const visibleAccounts = accounts.filter((a) => showArchived || !a.isArchived);
   const historyAccount = accounts.find((a) => a.id === selectedHistoryId);
-  const historyTransactions = transactions.filter(
-    (t) => t.accountId === selectedHistoryId || t.toAccountId === selectedHistoryId,
-  );
-  const cashHistory = transactions.filter(
-    (t) => t.accountId === cashAccount.id || t.toAccountId === cashAccount.id,
-  );
+  const historyTransactions = selectedHistoryId
+    ? transactions.filter((t) => t.accountId === selectedHistoryId || t.toAccountId === selectedHistoryId)
+    : [];
+  const cashHistory = cashAccount
+    ? transactions.filter((t) => t.accountId === cashAccount.id || t.toAccountId === cashAccount.id)
+    : [];
 
   if (mode === 'cash') {
     return (
@@ -330,7 +343,9 @@ export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
               variant="outline"
               size="sm"
               className="mt-3"
+              disabled={!cashAccount}
               onClick={() => {
+                if (!cashAccount) return;
                 setReconcileTarget(cashAccount);
                 setActualRupees(String(cashAccount.balancePaise / 100));
               }}
@@ -374,7 +389,7 @@ export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
                 </div>
                 <AmountDisplay
                   paise={tx.amountPaise}
-                  type={tx.toAccountId === cashAccount.id ? 'income' : tx.transactionType === 'transfer' ? 'expense' : tx.transactionType}
+                  type={tx.toAccountId === cashAccount?.id ? 'income' : tx.transactionType === 'transfer' ? 'expense' : tx.transactionType}
                 />
               </div>
             ))}
