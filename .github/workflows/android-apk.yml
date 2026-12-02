@@ -33,16 +33,29 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install workspace dependencies
-        run: pnpm install --no-frozen-lockfile
+      - name: Install workspace dependencies (hoisted for Gradle/CMake)
+        run: pnpm install --no-frozen-lockfile --shamefully-hoist
 
       - name: Prebuild Android project
         working-directory: apps/mobile
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build release APK
+      - name: Build release APK (arm64-v8a)
         working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" \
+            2>&1 | tee gradle.log
+
+      - name: Upload Gradle log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-failure-log
+          path: apps/mobile/android/gradle.log
+          if-no-files-found: ignore
 
       - name: Sign APK for S23 installation
         run: |
@@ -61,4 +74,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v0.1.${{ github.run_number }}"
-          gh release create "$TAG" my-money.apk --title "My Money Android ($TAG)" --notes "Standalone Samsung Galaxy S23 APK with PhonePe & Google Pay notification detection." --latest
+          gh release create "$TAG" my-money.apk --title "My Money Android ($TAG)" --notes "Standalone Samsung Galaxy S23 APK (arm64-v8a) with PhonePe & Google Pay notification detection." --latest
