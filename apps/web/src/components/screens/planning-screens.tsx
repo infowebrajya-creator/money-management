@@ -5,6 +5,7 @@ import { BookOpen, ChevronRight, Lock, Shield } from 'lucide-react';
 import { darkThemePresets, SAMPLE_USER } from '@mymoney/ui';
 import { Badge, Button, Card } from '../ui/primitives';
 import { ThemeToggle, useTheme, type DarkPreset } from '../theme-provider';
+import { AndroidApkDownloadCard } from './android-apk-card';
 import type { ScreenId } from '../app-shell';
 
 export function ProfileScreen({ onNavigate }: { onNavigate: (s: ScreenId) => void }) {
@@ -89,6 +90,8 @@ export function SettingsScreen({ onNavigate }: { onNavigate: (s: ScreenId) => vo
           Open guide <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
         </Button>
       </Card>
+
+      <AndroidApkDownloadCard />
 
       {/* Quick Shortcuts to Accounts, Cash & Budgets */}
       <Card className="divide-y divide-[var(--mm-border)]">
