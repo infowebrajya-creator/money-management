@@ -1,4 +1,5 @@
 import { computeCrossSourceFingerprint } from '../deduplication';
+import { createUuid } from '../uuid';
 import type { PendingDetectedTransaction } from './parser';
 import { matchDetectedTransaction } from './matcher';
 
@@ -52,7 +53,7 @@ export function importBankStatementCsv(
       : new Date(`${dateStr}T12:00:00+05:30`).toISOString();
 
     const candidate: PendingDetectedTransaction = {
-      id: globalThis.crypto.randomUUID(),
+      id: createUuid(),
       paymentSource: 'bank',
       direction: isDebit ? 'debit' : 'credit',
       amountPaise,

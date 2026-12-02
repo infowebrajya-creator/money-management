@@ -1,5 +1,6 @@
 import type { Paise } from '@mymoney/shared-types';
 import { computeCrossSourceFingerprint, findDuplicateTransaction } from './deduplication';
+import { createUuid } from './uuid';
 import type {
   AccountStatement,
   AuditEntry,
@@ -124,9 +125,9 @@ export class TransactionEngine {
           throw new TransactionEngineError('INVALID_TRANSFER', 'Destination account not found or archived; transfer rolled back');
         }
 
-        const transferGroupId = globalThis.crypto.randomUUID();
+        const transferGroupId = createUuid();
         const debitLeg: EngineTransaction = {
-          id: globalThis.crypto.randomUUID(),
+          id: createUuid(),
           userId: input.userId,
           accountId: sourceAcc.id,
           toAccountId: destAcc.id,
@@ -149,7 +150,7 @@ export class TransactionEngine {
         };
 
         const creditLeg: EngineTransaction = {
-          id: globalThis.crypto.randomUUID(),
+          id: createUuid(),
           userId: input.userId,
           accountId: destAcc.id,
           toAccountId: sourceAcc.id,
@@ -181,7 +182,7 @@ export class TransactionEngine {
 
       // 5. Single-account operations (income, expense, refund, adjustment)
       const entry: EngineTransaction = {
-        id: globalThis.crypto.randomUUID(),
+        id: createUuid(),
         userId: input.userId,
         accountId: sourceAcc.id,
         transactionType: input.transactionType,
@@ -241,7 +242,7 @@ export class TransactionEngine {
                 : 'transfer';
 
         const rev: EngineTransaction = {
-          id: globalThis.crypto.randomUUID(),
+          id: createUuid(),
           userId,
           accountId: leg.accountId,
           toAccountId: leg.toAccountId,
@@ -372,7 +373,7 @@ export class TransactionEngine {
 
   private appendAudit(userId: string, transactionId: string, action: AuditEntry['action'], details: string): void {
     this.auditLog.push({
-      id: globalThis.crypto.randomUUID(),
+      id: createUuid(),
       userId,
       transactionId,
       action,

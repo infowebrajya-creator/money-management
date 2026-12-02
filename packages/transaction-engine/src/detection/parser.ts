@@ -1,5 +1,6 @@
 import type { Paise } from '@mymoney/shared-types';
 import { computeCrossSourceFingerprint } from '../deduplication';
+import { createUuid } from '../uuid';
 
 export type PaymentAppSource = 'phonepe' | 'google_pay' | 'paytm' | 'bank' | 'other_upi';
 
@@ -104,7 +105,7 @@ export function parsePaymentNotification(
   });
 
   return {
-    id: globalThis.crypto.randomUUID(),
+    id: createUuid(),
     paymentSource,
     direction,
     amountPaise,

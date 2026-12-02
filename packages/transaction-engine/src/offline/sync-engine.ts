@@ -1,5 +1,6 @@
 import type { Paise, PaymentMethod } from '@mymoney/shared-types';
 import { computeCrossSourceFingerprint } from '../deduplication';
+import { createUuid } from '../uuid';
 import { SQLITE_SCHEMA_SQL, type SqliteDriver, type SyncStatus } from './sqlite-schema';
 
 export interface NetworkMonitor {
@@ -133,8 +134,8 @@ export class OfflineSyncEngine {
       throw new Error('Amount must be positive integer paise');
     }
 
-    const txId = globalThis.crypto.randomUUID();
-    const operationId = globalThis.crypto.randomUUID();
+    const txId = createUuid();
+    const operationId = createUuid();
     const idempotencyKey = `op-${operationId}`;
     const occurredAt = input.occurredAt ?? new Date().toISOString();
     const now = new Date().toISOString();

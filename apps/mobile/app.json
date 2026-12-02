@@ -6,8 +6,15 @@
     "scheme": "mymoney",
     "platforms": ["android"],
     "android": {
-      "package": "com.webrajya.mymoney"
+      "package": "com.webrajya.mymoney",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [{ "scheme": "mymoney", "host": "tag" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
-    "plugins": ["./plugins/with-notification-listener.js"]
+    "plugins": ["expo-router", "./plugins/with-notification-listener.js"]
   }
 }
