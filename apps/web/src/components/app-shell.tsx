@@ -3,19 +3,10 @@
 import React from 'react';
 import {
   ArrowLeftRight,
-  BarChart3,
-  Banknote,
-  Bot,
-  FileSpreadsheet,
+  BellDot,
   Home,
-  Landmark,
-  LayoutDashboard,
-  PieChart,
   Plus,
-  ScanLine,
   Settings,
-  Target,
-  User,
 } from 'lucide-react';
 import { BrandLogo, Button } from './ui/primitives';
 import { ThemeToggle } from './theme-provider';
@@ -42,26 +33,11 @@ export type ScreenId =
   | 'settings'
   | 'guide';
 
-const WEB_NAV_ITEMS: { id: ScreenId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { id: 'accounts', label: 'Accounts', icon: Landmark },
-  { id: 'cash', label: 'Cash management', icon: Banknote },
-  { id: 'budgets', label: 'Budgets', icon: PieChart },
-  { id: 'savings', label: 'Savings & debts', icon: Target },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'detection', label: 'Auto-detect', icon: ScanLine },
-  { id: 'reports', label: 'Reports', icon: FileSpreadsheet },
-  { id: 'ai-assistant', label: 'Assistant', icon: Bot },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
-
-const MOBILE_NAV_ITEMS: { id: ScreenId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; isAdd?: boolean }[] = [
+const CORE_NAV_ITEMS: { id: ScreenId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: 'dashboard', label: 'Home', icon: Home },
   { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { id: 'add-expense', label: 'Add', icon: Plus, isAdd: true },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'detection', label: 'Pending', icon: BellDot },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export function AppShell({
@@ -79,15 +55,15 @@ export function AppShell({
 }) {
   return (
     <div className="min-h-screen bg-[var(--mm-bg)] text-[var(--mm-text-primary)]">
-      {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col justify-between border-r border-[var(--mm-border)] bg-[var(--mm-surface)] px-3 py-5 lg:flex">
+      {/* Desktop Sidebar — 4 Simple Core Tabs */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col justify-between border-r border-[var(--mm-border)] bg-[var(--mm-surface)] px-3 py-5 lg:flex">
         <div className="space-y-6">
           <div className="px-2">
             <BrandLogo />
           </div>
 
-          <nav aria-label="Web Navigation" className="space-y-1">
-            {WEB_NAV_ITEMS.map((item) => {
+          <nav aria-label="Main Navigation" className="space-y-1">
+            {CORE_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeScreen === item.id;
               return (
@@ -133,9 +109,9 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <div className="pb-24 lg:pb-12 lg:pl-60">
+      <div className="pb-24 lg:pb-12 lg:pl-56">
         <header className="sticky top-0 z-20 border-b border-[var(--mm-border)] bg-[var(--mm-bg)]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <div className="lg:hidden">
                 <BrandLogo compact />
@@ -153,45 +129,32 @@ export function AppShell({
                 Add income
               </Button>
               <Button variant="primary" size="sm" onClick={() => onNavigate('add-expense')}>
-                Add expense
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} /> Add expense
               </Button>
               <ThemeToggle />
             </div>
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 animate-fade-up">{children}</main>
+        <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 animate-fade-up">{children}</main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation — 4 Simple Core Tabs */}
       <nav
         aria-label="Mobile Navigation"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--mm-border)] bg-[var(--mm-surface)]/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 items-center">
-          {MOBILE_NAV_ITEMS.map((item) => {
+        <div className="mx-auto grid max-w-md grid-cols-4 items-center">
+          {CORE_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeScreen === item.id;
-            if (item.isAdd) {
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onNavigate(item.id)}
-                  aria-label="Add transaction"
-                  className="mx-auto flex h-9 w-11 items-center justify-center rounded-lg bg-[#2855E8] text-white transition-transform duration-150 active:scale-95"
-                >
-                  <Icon className="h-4 w-4" strokeWidth={1.75} />
-                </button>
-              );
-            }
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
                 className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-normal transition-colors duration-150 ${
-                  active ? 'text-[var(--mm-text-primary)]' : 'text-[var(--mm-text-muted)]'
+                  active ? 'text-[#3B6BFF]' : 'text-[var(--mm-text-muted)]'
                 }`}
               >
                 <Icon className="h-4 w-4" strokeWidth={1.5} />

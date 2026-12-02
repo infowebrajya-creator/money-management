@@ -90,6 +90,22 @@ export function SettingsScreen({ onNavigate }: { onNavigate: (s: ScreenId) => vo
         </Button>
       </Card>
 
+      {/* Quick Shortcuts to Accounts, Cash & Budgets */}
+      <Card className="divide-y divide-[var(--mm-border)]">
+        <button type="button" onClick={() => onNavigate('accounts')} className="flex w-full items-center justify-between py-2.5 text-left text-sm hover:opacity-80">
+          <span className="font-medium">Bank accounts</span>
+          <ChevronRight className="h-4 w-4 text-[var(--mm-text-muted)]" strokeWidth={1.5} />
+        </button>
+        <button type="button" onClick={() => onNavigate('cash')} className="flex w-full items-center justify-between py-2.5 text-left text-sm hover:opacity-80">
+          <span className="font-medium">Cash in hand ledger</span>
+          <ChevronRight className="h-4 w-4 text-[var(--mm-text-muted)]" strokeWidth={1.5} />
+        </button>
+        <button type="button" onClick={() => onNavigate('budgets')} className="flex w-full items-center justify-between py-2.5 text-left text-sm hover:opacity-80">
+          <span className="font-medium">Monthly budgets</span>
+          <ChevronRight className="h-4 w-4 text-[var(--mm-text-muted)]" strokeWidth={1.5} />
+        </button>
+      </Card>
+
       <Card className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
