@@ -1,5 +1,5 @@
 import type { Account, Budget, Transaction } from '@mymoney/shared-types';
-import type { UpcomingBill } from '@mymoney/business-logic';
+import { computeAllAccountBalances, type UpcomingBill } from '@mymoney/business-logic';
 import {
   SAMPLE_ACCOUNTS,
   SAMPLE_BUDGETS,
@@ -7,6 +7,7 @@ import {
   SAMPLE_UPCOMING_BILLS,
 } from '@mymoney/ui';
 import { createSupabaseBrowserClient, isSupabaseConfigured } from './client';
+import { fromDbAccountType } from './ledger';
 
 export interface DashboardDataPayload {
   accounts: Account[];
@@ -51,18 +52,6 @@ export async function loadDashboardData(): Promise<DashboardDataPayload> {
       supabase.from('recurring_rules').select('*').eq('is_active', true),
     ]);
 
-    const accounts: Account[] = (accRes.data ?? []).map((a) => ({
-      id: a.id,
-      name: a.name,
-      accountType: a.account_type,
-      institutionName: a.institution_name ?? undefined,
-      maskedNumber: a.masked_number ?? undefined,
-      upiId: a.upi_id ?? undefined,
-      openingBalancePaise: Number(a.opening_balance_paise ?? 0),
-      balancePaise: Number(a.opening_balance_paise ?? 0),
-      isArchived: a.is_archived,
-    }));
-
     const transactions: Transaction[] = (txRes.data ?? []).map((t) => ({
       id: t.id,
       accountId: t.account_id,
@@ -79,6 +68,20 @@ export async function loadDashboardData(): Promise<DashboardDataPayload> {
       status: t.status,
       source: t.source,
     }));
+
+    const rawAccounts: Account[] = (accRes.data ?? []).map((a) => ({
+      id: a.id,
+      name: a.name,
+      accountType: fromDbAccountType(a.account_type),
+      institutionName: a.institution_name ?? undefined,
+      maskedNumber: a.masked_number ?? undefined,
+      upiId: a.upi_id ?? undefined,
+      openingBalancePaise: Number(a.opening_balance_paise ?? 0),
+      balancePaise: Number(a.opening_balance_paise ?? 0),
+      isArchived: a.is_archived,
+    }));
+
+    const accounts = computeAllAccountBalances(rawAccounts, transactions);
 
     const budgets: Budget[] = (bdgRes.data ?? []).map((b) => ({
       id: b.id,

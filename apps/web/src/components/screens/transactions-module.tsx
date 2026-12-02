@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Edit3,
@@ -20,6 +20,7 @@ import {
 } from '@mymoney/business-logic';
 import { createTransactionValidator } from '@mymoney/validation';
 import type {
+  Account,
   AttachmentMeta,
   Category,
   PaymentMethod,
@@ -34,6 +35,14 @@ import {
   SAMPLE_CATEGORIES,
   SAMPLE_TRANSACTIONS,
 } from '@mymoney/ui';
+import {
+  deleteDraftInSupabase,
+  loadLedgerSnapshot,
+  reverseTransactionInSupabase,
+  saveAccountToSupabase,
+  saveCategoryToSupabase,
+  saveTransactionToSupabase,
+} from '@/lib/supabase/ledger';
 import { AmountDisplay, Badge, Button, Card, Input, Select } from '../ui/primitives';
 import { OfflineSyncStatusPanel } from './offline-sync-panel';
 import type { ScreenId } from '../app-shell';
@@ -41,15 +50,17 @@ import type { ScreenId } from '../app-shell';
 interface TransactionFormProps {
   mode: 'expense' | 'income';
   initialDraft?: Transaction | null;
+  accounts: Account[];
   categories: Category[];
   onAddCategory: (cat: Category) => void;
-  onSubmitTx: (tx: Transaction, isEdit: boolean) => void;
+  onSubmitTx: (tx: Transaction, isEdit: boolean) => void | Promise<void>;
   onCancel: () => void;
 }
 
 export function ReusableTransactionForm({
   mode,
   initialDraft,
+  accounts,
   categories,
   onAddCategory,
   onSubmitTx,
@@ -72,7 +83,9 @@ export function ReusableTransactionForm({
   const [amountRupees, setAmountRupees] = useState(
     initialDraft ? String(initialDraft.amountPaise / 100) : '',
   );
-  const [accountId, setAccountId] = useState(initialDraft?.accountId ?? SAMPLE_ACCOUNTS[0]?.id ?? '');
+  const [accountId, setAccountId] = useState(
+    initialDraft?.accountId ?? accounts[0]?.id ?? 'auto-primary',
+  );
   const [categoryId, setCategoryId] = useState(
     initialDraft?.categoryId ?? filteredCategories[0]?.id ?? '',
   );
@@ -83,7 +96,7 @@ export function ReusableTransactionForm({
     initialDraft?.merchantOrCounterparty ?? '',
   );
   const [dateStr, setDateStr] = useState(
-    initialDraft ? initialDraft.occurredAt.slice(0, 10) : '2026-11-27',
+    initialDraft ? initialDraft.occurredAt.slice(0, 10) : new Date().toISOString().slice(0, 10),
   );
   const [notes, setNotes] = useState(initialDraft?.notes ?? '');
   const [attachment, setAttachment] = useState<AttachmentMeta | undefined>(initialDraft?.attachment);
@@ -123,8 +136,10 @@ export function ReusableTransactionForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const amountPaise = Math.round((Number(amountRupees) || 0) * 100);
+    const ownedAccountIds =
+      accounts.length > 0 ? accounts.map((a) => a.id) : ['auto-primary'];
     const validator = createTransactionValidator({
-      ownedAccountIds: SAMPLE_ACCOUNTS.map((a) => a.id),
+      ownedAccountIds,
       validCategories: categories,
     });
 
@@ -242,11 +257,15 @@ export function ReusableTransactionForm({
             value={accountId}
             onChange={(e) => setAccountId(e.target.value)}
           >
-            {SAMPLE_ACCOUNTS.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({formatINR(a.balancePaise, { showDecimals: false })})
-              </option>
-            ))}
+            {accounts.length === 0 ? (
+              <option value="auto-primary">Primary Bank / UPI (auto-created)</option>
+            ) : (
+              accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({formatINR(a.balancePaise, { showDecimals: false })})
+                </option>
+              ))
+            )}
           </Select>
         </div>
 
@@ -338,9 +357,23 @@ export function TransactionsWorkspace({
   screen: 'transactions' | 'add-expense' | 'add-income';
   onNavigate: (s: ScreenId) => void;
 }) {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [accounts, setAccounts] = useState<Account[]>(SAMPLE_ACCOUNTS);
   const [transactions, setTransactions] = useState<Transaction[]>(SAMPLE_TRANSACTIONS);
   const [categories, setCategories] = useState<Category[]>(SAMPLE_CATEGORIES);
   const [editingDraft, setEditingDraft] = useState<Transaction | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadLedgerSnapshot().then((snap) => {
+      setAuthenticated(snap.authenticated);
+      if (snap.authenticated) {
+        setAccounts(snap.accounts);
+        setTransactions(snap.transactions);
+        setCategories(snap.categories);
+      }
+    });
+  }, []);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -367,44 +400,116 @@ export function TransactionsWorkspace({
 
   const summary = useMemo(() => computeIncomeExpenseSummary(transactions), [transactions]);
 
-  const handleSaveTx = (tx: Transaction, isEdit: boolean) => {
-    if (isEdit) {
-      setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
-    } else {
-      setTransactions((prev) => [tx, ...prev]);
+  const handleSaveTx = async (tx: Transaction, isEdit: boolean) => {
+    setActionError(null);
+    try {
+      let finalTx = tx;
+      if (authenticated) {
+        let targetAccountId = tx.accountId;
+        if (targetAccountId === 'auto-primary' || !targetAccountId) {
+          const createdAcc = await saveAccountToSupabase(
+            {
+              name: 'Primary Bank / UPI',
+              accountType: 'savings',
+              openingBalancePaise: 0,
+            },
+            false,
+          );
+          setAccounts((prev) => [...prev, createdAcc]);
+          targetAccountId = createdAcc.id;
+        }
+        finalTx = await saveTransactionToSupabase({ ...tx, accountId: targetAccountId }, isEdit);
+      }
+      if (isEdit) {
+        setTransactions((prev) => prev.map((t) => (t.id === finalTx.id ? finalTx : t)));
+      } else {
+        setTransactions((prev) => [finalTx, ...prev]);
+      }
+      setEditingDraft(null);
+      onNavigate('transactions');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to save transaction.');
     }
-    setEditingDraft(null);
-    onNavigate('transactions');
   };
 
-  const handleDeleteDraft = (id: string) => {
-    setTransactions((prev) => prev.filter((t) => t.id !== id));
+  const handleDeleteDraft = async (id: string) => {
+    setActionError(null);
+    try {
+      if (authenticated) {
+        await deleteDraftInSupabase(id);
+      }
+      setTransactions((prev) => prev.filter((t) => t.id !== id));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete draft.');
+    }
   };
 
-  const handleReversePosted = (id: string) => {
-    setTransactions((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, status: 'voided', notes: `${t.notes ? `${t.notes} · ` : ''}Reversed` } : t)),
-    );
+  const handleReversePosted = async (id: string) => {
+    setActionError(null);
+    try {
+      if (authenticated) {
+        await reverseTransactionInSupabase(id);
+        const snap = await loadLedgerSnapshot();
+        if (snap.authenticated) {
+          setAccounts(snap.accounts);
+          setTransactions(snap.transactions);
+        }
+      } else {
+        setTransactions((prev) =>
+          prev.map((t) =>
+            t.id === id ? { ...t, status: 'voided', notes: `${t.notes ? `${t.notes} · ` : ''}Reversed` } : t,
+          ),
+        );
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to reverse transaction.');
+    }
+  };
+
+  const handleAddCategory = async (cat: Category) => {
+    try {
+      if (authenticated) {
+        const saved = await saveCategoryToSupabase(cat.name, cat.kind);
+        setCategories((prev) => [...prev, saved]);
+        return;
+      }
+    } catch {
+      // Fallback to local category
+    }
+    setCategories((prev) => [...prev, cat]);
   };
 
   if (screen === 'add-expense' || screen === 'add-income' || editingDraft) {
     return (
-      <ReusableTransactionForm
-        mode={editingDraft ? (editingDraft.transactionType === 'income' || editingDraft.transactionType === 'refund' ? 'income' : 'expense') : screen === 'add-income' ? 'income' : 'expense'}
-        initialDraft={editingDraft}
-        categories={categories}
-        onAddCategory={(c) => setCategories((prev) => [...prev, c])}
-        onSubmitTx={handleSaveTx}
-        onCancel={() => {
-          setEditingDraft(null);
-          onNavigate('transactions');
-        }}
-      />
+      <div className="space-y-4">
+        {actionError && (
+          <div className="mx-auto max-w-2xl rounded-xl border border-[#E05252]/30 bg-[#E05252]/10 px-4 py-2.5 text-xs text-[#E05252]">
+            {actionError}
+          </div>
+        )}
+        <ReusableTransactionForm
+          mode={editingDraft ? (editingDraft.transactionType === 'income' || editingDraft.transactionType === 'refund' ? 'income' : 'expense') : screen === 'add-income' ? 'income' : 'expense'}
+          initialDraft={editingDraft}
+          accounts={accounts}
+          categories={categories}
+          onAddCategory={handleAddCategory}
+          onSubmitTx={handleSaveTx}
+          onCancel={() => {
+            setEditingDraft(null);
+            onNavigate('transactions');
+          }}
+        />
+      </div>
     );
   }
 
   return (
     <div className="space-y-5">
+      {actionError && (
+        <div className="rounded-xl border border-[#E05252]/30 bg-[#E05252]/10 px-4 py-2.5 text-xs text-[#E05252]">
+          {actionError}
+        </div>
+      )}
       <OfflineSyncStatusPanel />
       {/* Summary Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

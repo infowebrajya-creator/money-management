@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, BellRing, Check, ShieldCheck, Smartphone, X } from 'lucide-react';
 import {
   matchDetectedTransaction,
@@ -8,6 +8,11 @@ import {
   type PendingDetectedTransaction,
 } from '@mymoney/transaction-engine';
 import { formatINR, formatISTTime } from '@mymoney/ui';
+import {
+  dismissPendingImportInSupabase,
+  loadLedgerSnapshot,
+  savePendingTagToSupabase,
+} from '@/lib/supabase/ledger';
 import { Badge, Button, Card } from '../ui/primitives';
 import { QuickTagSheet, type ConfirmedTagResult } from './quick-tag-sheet';
 
@@ -21,6 +26,15 @@ export function DetectionModule() {
   const [activeSheetItem, setActiveSheetItem] = useState<PendingDetectedTransaction | null>(null);
   const [gpayEnabled, setGpayEnabled] = useState(true);
   const [phonepeEnabled, setPhonepeEnabled] = useState(true);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadLedgerSnapshot().then((snap) => {
+      if (snap.pendingImports.length > 0) {
+        setInbox(snap.pendingImports);
+      }
+    });
+  }, []);
 
   const triggerTestPrompt = (app: 'google_pay' | 'phonepe') => {
     const parsed = parsePaymentNotification('user-aryan', 'primary', {
@@ -42,24 +56,36 @@ export function DetectionModule() {
     setActiveSheetItem(parsed);
   };
 
-  const handleSaveTag = (res: ConfirmedTagResult) => {
-    setInbox((prev) =>
-      prev.map((t) =>
-        t.id === res.item.id
-          ? {
-              ...t,
-              status: 'confirmed',
-              taggedCategory: res.categoryName,
-              taggedReason: res.reason,
-            }
-          : t,
-      ),
-    );
-    setActiveSheetItem(null);
+  const handleSaveTag = async (res: ConfirmedTagResult) => {
+    setSaveError(null);
+    try {
+      await savePendingTagToSupabase(res);
+      setInbox((prev) =>
+        prev.map((t) =>
+          t.id === res.item.id
+            ? {
+                ...t,
+                status: 'confirmed',
+                taggedCategory: res.categoryName,
+                taggedReason: res.reason,
+              }
+            : t,
+        ),
+      );
+      setActiveSheetItem(null);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Failed to save transaction.');
+    }
   };
 
-  const handleReject = (id: string) => {
-    setInbox((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'rejected' } : t)));
+  const handleReject = async (id: string) => {
+    setSaveError(null);
+    try {
+      await dismissPendingImportInSupabase(id);
+      setInbox((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'rejected' } : t)));
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Failed to dismiss item.');
+    }
   };
 
   const pendingCount = inbox.filter((i) => i.status === 'pending').length;
@@ -96,6 +122,11 @@ export function DetectionModule() {
       </div>
 
       {/* Pending Inbox */}
+      {saveError && (
+        <div className="rounded-xl border border-[#E05252]/30 bg-[#E05252]/10 px-4 py-2.5 text-xs text-[#E05252]">
+          {saveError}
+        </div>
+      )}
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

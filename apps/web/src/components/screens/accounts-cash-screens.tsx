@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   ArrowLeftRight,
@@ -23,6 +23,12 @@ import {
 } from '@mymoney/business-logic';
 import type { Account, AccountType, Transaction } from '@mymoney/shared-types';
 import { formatINR, formatISTDate, SAMPLE_ACCOUNTS, SAMPLE_TRANSACTIONS } from '@mymoney/ui';
+import {
+  executeTransferInSupabase,
+  loadLedgerSnapshot,
+  saveAccountToSupabase,
+  toggleArchiveAccountInSupabase,
+} from '@/lib/supabase/ledger';
 import { AmountDisplay, Badge, Button, Card, Input, Select } from '../ui/primitives';
 
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
@@ -50,9 +56,30 @@ function iconForAccountType(type: AccountType) {
 }
 
 export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
+  const [authenticated, setAuthenticated] = useState(false);
   const [rawAccounts, setRawAccounts] = useState<Account[]>(SAMPLE_ACCOUNTS);
   const [transactions, setTransactions] = useState<Transaction[]>(SAMPLE_TRANSACTIONS);
   const [showArchived, setShowArchived] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadLedgerSnapshot().then((snap) => {
+      setAuthenticated(snap.authenticated);
+      if (snap.authenticated) {
+        setRawAccounts(snap.accounts);
+        setTransactions(snap.transactions);
+        const first = snap.accounts[0];
+        const second = snap.accounts[1];
+        if (first && second) {
+          setTransferFromId(first.id);
+          setTransferToId(second.id);
+        } else if (first) {
+          setTransferFromId(first.id);
+          setTransferToId(first.id);
+        }
+      }
+    });
+  }, []);
 
   // Derived transaction-based balances (single source of truth)
   const accounts = useMemo(
@@ -120,65 +147,120 @@ export function AccountsAndCashModule({ mode }: { mode: 'accounts' | 'cash' }) {
     setShowAddAccount(true);
   };
 
-  const handleSaveAccount = (e: React.FormEvent) => {
+  const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault();
+    setActionError(null);
     const openingPaise = Math.round((Number(formOpeningRupees) || 0) * 100);
-    if (editingAccount) {
-      setRawAccounts((prev) =>
-        prev.map((a) =>
-          a.id === editingAccount.id
-            ? {
-                ...a,
-                name: formName.trim() || a.name,
-                accountType: formType,
-                institutionName: formInstitution.trim() || undefined,
-                maskedNumber: formMasked.trim().slice(0, 4) || undefined,
-                openingBalancePaise: openingPaise,
-              }
-            : a,
-        ),
-      );
-    } else {
-      const newAcc: Account = {
-        id: `acc-${Date.now()}`,
-        name: formName.trim() || 'New Account',
-        accountType: formType,
-        institutionName: formInstitution.trim() || undefined,
-        maskedNumber: formMasked.trim().slice(0, 4) || undefined,
-        openingBalancePaise: openingPaise,
-        balancePaise: openingPaise,
-      };
-      setRawAccounts((prev) => [...prev, newAcc]);
+    try {
+      if (authenticated) {
+        const saved = await saveAccountToSupabase(
+          {
+            id: editingAccount?.id,
+            name: formName.trim() || editingAccount?.name || 'New Account',
+            accountType: formType,
+            institutionName: formInstitution.trim() || undefined,
+            maskedNumber: formMasked.trim().slice(0, 4) || undefined,
+            openingBalancePaise: openingPaise,
+          },
+          Boolean(editingAccount),
+        );
+        if (editingAccount) {
+          setRawAccounts((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
+        } else {
+          setRawAccounts((prev) => [...prev, saved]);
+        }
+      } else if (editingAccount) {
+        setRawAccounts((prev) =>
+          prev.map((a) =>
+            a.id === editingAccount.id
+              ? {
+                  ...a,
+                  name: formName.trim() || a.name,
+                  accountType: formType,
+                  institutionName: formInstitution.trim() || undefined,
+                  maskedNumber: formMasked.trim().slice(0, 4) || undefined,
+                  openingBalancePaise: openingPaise,
+                }
+              : a,
+          ),
+        );
+      } else {
+        const newAcc: Account = {
+          id: `acc-${Date.now()}`,
+          name: formName.trim() || 'New Account',
+          accountType: formType,
+          institutionName: formInstitution.trim() || undefined,
+          maskedNumber: formMasked.trim().slice(0, 4) || undefined,
+          openingBalancePaise: openingPaise,
+          balancePaise: openingPaise,
+        };
+        setRawAccounts((prev) => [...prev, newAcc]);
+      }
+      setShowAddAccount(false);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to save account.');
     }
-    setShowAddAccount(false);
   };
 
-  const toggleArchive = (id: string) => {
-    setRawAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, isArchived: !a.isArchived } : a)));
+  const toggleArchive = async (id: string) => {
+    setActionError(null);
+    const current = rawAccounts.find((a) => a.id === id);
+    const nextArchived = !current?.isArchived;
+    try {
+      if (authenticated) {
+        await toggleArchiveAccountInSupabase(id, nextArchived);
+      }
+      setRawAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, isArchived: nextArchived } : a)));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to update account.');
+    }
   };
 
-  const handleTransfer = (e: React.FormEvent) => {
+  const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
+    setActionError(null);
     const amountPaise = Math.round((Number(transferAmountRupees) || 0) * 100);
     if (amountPaise <= 0 || transferFromId === transferToId) return;
 
     const fromAcc = accounts.find((a) => a.id === transferFromId);
     const toAcc = accounts.find((a) => a.id === transferToId);
-    const newTx: Transaction = {
-      id: `tx-tr-${Date.now()}`,
-      accountId: transferFromId,
-      toAccountId: transferToId,
-      categoryName: 'Self Transfer',
-      transactionType: 'transfer',
-      amountPaise,
-      paymentMethod: toAcc?.accountType === 'cash_wallet' ? 'cash' : 'bank_transfer',
-      merchantOrCounterparty: `${fromAcc?.name ?? 'Account'} → ${toAcc?.name ?? 'Account'}`,
-      notes: 'Atomic balance transfer (Total balance unchanged)',
-      occurredAt: new Date().toISOString(),
-      status: 'posted',
-      source: 'manual',
-    };
-    setTransactions((prev) => [newTx, ...prev]);
+    const paymentMethod = toAcc?.accountType === 'cash_wallet' ? 'cash' : 'bank_transfer';
+
+    try {
+      if (authenticated) {
+        await executeTransferInSupabase({
+          fromAccountId: transferFromId,
+          toAccountId: transferToId,
+          amountPaise,
+          paymentMethod,
+          notes: 'Atomic balance transfer (Total balance unchanged)',
+        });
+        const snap = await loadLedgerSnapshot();
+        if (snap.authenticated) {
+          setRawAccounts(snap.accounts);
+          setTransactions(snap.transactions);
+        }
+        return;
+      }
+
+      const newTx: Transaction = {
+        id: `tx-tr-${Date.now()}`,
+        accountId: transferFromId,
+        toAccountId: transferToId,
+        categoryName: 'Self Transfer',
+        transactionType: 'transfer',
+        amountPaise,
+        paymentMethod,
+        merchantOrCounterparty: `${fromAcc?.name ?? 'Account'} → ${toAcc?.name ?? 'Account'}`,
+        notes: 'Atomic balance transfer (Total balance unchanged)',
+        occurredAt: new Date().toISOString(),
+        status: 'posted',
+        source: 'manual',
+      };
+      setTransactions((prev) => [newTx, ...prev]);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to execute transfer.');
+    }
   };
 
   const handleReconcile = (e: React.FormEvent) => {
