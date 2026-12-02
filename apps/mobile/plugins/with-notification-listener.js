@@ -64,7 +64,11 @@ module.exports = function withNotificationListener(config) {
       contents = contents.replace('import com.facebook.react.ReactApplication', `${importLine}\nimport com.facebook.react.ReactApplication`);
     }
     if (!contents.includes('MyMoneyNotificationPackage()')) {
-      contents = contents.replace('packages.apply {', 'packages.apply {\n              add(MyMoneyNotificationPackage())');
+      if (contents.includes('packages.apply {')) {
+        contents = contents.replace('packages.apply {', 'packages.apply {\n              add(MyMoneyNotificationPackage())');
+      } else if (contents.includes('return packages')) {
+        contents = contents.replace('return packages', 'packages.add(MyMoneyNotificationPackage())\n            return packages');
+      }
     }
     modConfig.modResults.contents = contents;
     return modConfig;
