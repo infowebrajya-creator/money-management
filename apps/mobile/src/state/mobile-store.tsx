@@ -1,29 +1,94 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { NativeEventEmitter, NativeModules } from 'react-native';
 import * as Linking from 'expo-linking';
 import {
   parsePaymentNotification,
   type PendingDetectedTransaction,
 } from '@mymoney/transaction-engine';
-import type { Transaction } from '@mymoney/shared-types';
+import type { Account, PaymentMethod, Transaction } from '@mymoney/shared-types';
 import { processAndroidNotificationEvent } from '../detection/notification-pipeline';
+import {
+  loadLocalPending,
+  loadLocalTransactions,
+  removeLocalPending,
+  replaceLocalTransactions,
+  saveLocalPending,
+  saveLocalTransaction,
+} from '../db/local-db';
+import {
+  fetchMobileLedgerFromSupabase,
+  mobileSupabase,
+  pushTransactionToSupabase,
+} from '../lib/supabase';
+
+export interface ManualEntryInput {
+  type: 'expense' | 'income';
+  amountRupees: number;
+  merchant: string;
+  categoryName: string;
+  paymentMethod: PaymentMethod;
+  notes?: string;
+}
 
 interface MobileStoreValue {
+  accounts: Account[];
   transactions: Transaction[];
   pending: PendingDetectedTransaction[];
   activeTagItem: PendingDetectedTransaction | null;
+  userEmail: string | null;
+  syncing: boolean;
   setActiveTagItem: (item: PendingDetectedTransaction | null) => void;
-  confirmPending: (item: PendingDetectedTransaction, categoryName: string, reason?: string) => void;
+  confirmPending: (item: PendingDetectedTransaction, categoryName: string, reason?: string) => Promise<void>;
   rejectPending: (id: string) => void;
-  addManualExpense: (amountRupees: number, merchant: string, categoryName: string, isCash: boolean) => void;
+  addManualTransaction: (input: ManualEntryInput) => Promise<void>;
+  triggerTestPrompt: (app: 'google_pay' | 'phonepe') => void;
+  signInWithSupabase: (email: string, password: string) => Promise<string | null>;
+  signOutFromSupabase: () => Promise<void>;
+  refreshLedger: () => Promise<void>;
 }
 
 const MobileStoreContext = createContext<MobileStoreValue | null>(null);
 
 export function MobileStoreProvider({ children }: { children: React.ReactNode }) {
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [pending, setPending] = useState<PendingDetectedTransaction[]>([]);
   const [activeTagItem, setActiveTagItem] = useState<PendingDetectedTransaction | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  const refreshLedger = useCallback(async () => {
+    setSyncing(true);
+    try {
+      const { data: sessionRes } = await mobileSupabase.auth.getSession();
+      const email = sessionRes.session?.user?.email ?? null;
+      setUserEmail(email);
+
+      if (email) {
+        const live = await fetchMobileLedgerFromSupabase();
+        setAccounts(live.accounts);
+        setTransactions(live.transactions);
+        replaceLocalTransactions(live.transactions);
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }, []);
+
+  // Load SQLite cache & restore Supabase session on mount
+  useEffect(() => {
+    setTransactions(loadLocalTransactions());
+    setPending(loadLocalPending());
+    void refreshLedger();
+
+    const { data: listener } = mobileSupabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user?.email ?? null);
+      if (session?.user) {
+        void refreshLedger();
+      }
+    });
+    return () => listener.subscription.unsubscribe();
+  }, [refreshLedger]);
 
   // Listen to live Google Pay / PhonePe notifications from MyMoneyNotificationModule
   useEffect(() => {
@@ -33,6 +98,7 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
     const sub = emitter.addListener('MyMoneyPaymentNotification', (event) => {
       const parsed = processAndroidNotificationEvent('user-aryan', 'primary', event, pending);
       if (parsed) {
+        saveLocalPending(parsed);
         setPending((prev) => [parsed, ...prev]);
         setActiveTagItem(parsed);
       }
@@ -60,6 +126,7 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
         receivedAt: new Date(ts).toISOString(),
       });
       if (item) {
+        saveLocalPending(item);
         setPending((prev) => [item, ...prev]);
         setActiveTagItem(item);
       }
@@ -70,10 +137,14 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
     return () => sub.remove();
   }, []);
 
-  const confirmPending = (item: PendingDetectedTransaction, categoryName: string, reason?: string) => {
+  const confirmPending = async (
+    item: PendingDetectedTransaction,
+    categoryName: string,
+    reason?: string,
+  ) => {
     const tx: Transaction = {
       id: item.id,
-      accountId: 'primary',
+      accountId: accounts[0]?.id ?? 'primary',
       categoryName,
       transactionType: item.direction === 'credit' ? 'income' : 'expense',
       amountPaise: item.amountPaise,
@@ -84,44 +155,98 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
       status: 'posted',
       source: 'upi_auto',
     };
+    saveLocalTransaction(tx);
+    removeLocalPending(item.id);
     setTransactions((prev) => [tx, ...prev]);
     setPending((prev) => prev.filter((p) => p.id !== item.id));
     setActiveTagItem(null);
+
+    if (userEmail) {
+      await pushTransactionToSupabase(tx);
+      void refreshLedger();
+    }
   };
 
   const rejectPending = (id: string) => {
+    removeLocalPending(id);
     setPending((prev) => prev.filter((p) => p.id !== id));
     if (activeTagItem?.id === id) setActiveTagItem(null);
   };
 
-  const addManualExpense = (amountRupees: number, merchant: string, categoryName: string, isCash: boolean) => {
-    const amountPaise = Math.round(amountRupees * 100);
+  const addManualTransaction = async (input: ManualEntryInput) => {
+    const amountPaise = Math.round(input.amountRupees * 100);
     if (amountPaise <= 0) return;
+
     const tx: Transaction = {
-      id: `${Date.now()}`,
-      accountId: isCash ? 'cash' : 'primary',
-      categoryName,
-      transactionType: 'expense',
+      id: `local-${Date.now()}`,
+      accountId: accounts[0]?.id ?? (input.paymentMethod === 'cash' ? 'cash' : 'primary'),
+      categoryName: input.categoryName,
+      transactionType: input.type,
       amountPaise,
-      paymentMethod: isCash ? 'cash' : 'upi',
-      merchantOrCounterparty: merchant || categoryName,
+      paymentMethod: input.paymentMethod,
+      merchantOrCounterparty: input.merchant.trim() || input.categoryName,
+      notes: input.notes?.trim() || undefined,
       occurredAt: new Date().toISOString(),
       status: 'posted',
       source: 'manual',
     };
+
+    saveLocalTransaction(tx);
     setTransactions((prev) => [tx, ...prev]);
+
+    if (userEmail) {
+      await pushTransactionToSupabase(tx);
+      void refreshLedger();
+    }
+  };
+
+  const triggerTestPrompt = (app: 'google_pay' | 'phonepe') => {
+    const parsed = parsePaymentNotification('user-aryan', 'primary', {
+      packageName:
+        app === 'google_pay' ? 'com.google.android.apps.nbu.paisa.user' : 'com.phonepe.app',
+      title: app === 'google_pay' ? 'Google Pay' : 'PhonePe',
+      body: app === 'google_pay' ? 'Paid ₹250 to Swiggy' : 'Paid ₹500 to IndianOil Petrol',
+      receivedAt: new Date().toISOString(),
+    });
+    if (!parsed) return;
+    saveLocalPending(parsed);
+    setPending((prev) => [parsed, ...prev]);
+    setActiveTagItem(parsed);
+  };
+
+  const signInWithSupabase = async (email: string, password: string): Promise<string | null> => {
+    const { error } = await mobileSupabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) return error.message;
+    await refreshLedger();
+    return null;
+  };
+
+  const signOutFromSupabase = async () => {
+    await mobileSupabase.auth.signOut();
+    setUserEmail(null);
+    setAccounts([]);
   };
 
   return (
     <MobileStoreContext.Provider
       value={{
+        accounts,
         transactions,
         pending,
         activeTagItem,
+        userEmail,
+        syncing,
         setActiveTagItem,
         confirmPending,
         rejectPending,
-        addManualExpense,
+        addManualTransaction,
+        triggerTestPrompt,
+        signInWithSupabase,
+        signOutFromSupabase,
+        refreshLedger,
       }}
     >
       {children}
@@ -129,7 +254,7 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
   );
 }
 
-export function useMobileStore() {
+export function useMobileStore(): MobileStoreValue {
   const ctx = useContext(MobileStoreContext);
   if (!ctx) throw new Error('useMobileStore must be used inside MobileStoreProvider');
   return ctx;
