@@ -36,25 +36,25 @@ const SIDEBAR_NAV_ITEMS: {
   label: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }[] = [
-  { id: 'dashboard', label: 'Home', icon: Home },
-  { id: 'pos', label: 'Quick POS', icon: LayoutGrid },
-  { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { id: 'cash', label: 'Cash & Accounts', icon: Wallet },
-  { id: 'budgets', label: 'Budgets', icon: PieChart },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
+    { id: 'dashboard', label: 'Home', icon: Home },
+    { id: 'pos', label: 'Quick POS', icon: LayoutGrid },
+    { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
+    { id: 'cash', label: 'Cash & Accounts', icon: Wallet },
+    { id: 'budgets', label: 'Budgets', icon: PieChart },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
 
 const MOBILE_TAB_ITEMS: {
   id: ScreenId;
   label: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }[] = [
-  { id: 'dashboard', label: 'Home', icon: Home },
-  { id: 'pos', label: 'POS', icon: LayoutGrid },
-  { id: 'transactions', label: 'History', icon: ArrowLeftRight },
-  { id: 'cash', label: 'Cash', icon: Wallet },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
+    { id: 'dashboard', label: 'Home', icon: Home },
+    { id: 'pos', label: 'POS', icon: LayoutGrid },
+    { id: 'transactions', label: 'History', icon: ArrowLeftRight },
+    { id: 'cash', label: 'Cash', icon: Wallet },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
 
 export function AppShell({
   activeScreen,
@@ -87,11 +87,10 @@ export function AppShell({
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className={`flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-sm transition-colors duration-150 ${
-                    active
+                  className={`flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-sm transition-colors duration-150 ${active
                       ? 'bg-[#007AFF]/12 font-semibold text-[#007AFF] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]'
                       : 'font-normal text-[var(--mm-text-secondary)] hover:bg-[var(--mm-surface-subtle)]/60 hover:text-[var(--mm-text-primary)]'
-                  }`}
+                    }`}
                 >
                   <span className="flex w-5 shrink-0 items-center justify-center">
                     <Icon className="h-4 w-4" strokeWidth={1.75} />
@@ -107,11 +106,10 @@ export function AppShell({
           <button
             type="button"
             onClick={() => onNavigate('profile')}
-            className={`flex h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm transition-colors duration-150 ${
-              activeScreen === 'profile'
+            className={`flex h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm transition-colors duration-150 ${activeScreen === 'profile'
                 ? 'bg-[var(--mm-surface-subtle)] text-[var(--mm-text-primary)]'
                 : 'text-[var(--mm-text-secondary)] hover:bg-[var(--mm-surface-subtle)]/60'
-            }`}
+              }`}
           >
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--mm-surface-subtle)] text-xs font-medium text-[var(--mm-text-primary)]">
               AR
@@ -177,9 +175,8 @@ export function AppShell({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-medium transition-colors duration-150 ${
-                  active ? 'text-[#007AFF] dark:text-[#0A84FF]' : 'text-[var(--mm-text-muted)]'
-                }`}
+                className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-medium transition-colors duration-150 ${active ? 'text-[#007AFF] dark:text-[#0A84FF]' : 'text-[var(--mm-text-muted)]'
+                  }`}
               >
                 <Icon className="h-5 w-5" strokeWidth={active ? 2 : 1.6} />
                 <span className="truncate">{item.label}</span>
