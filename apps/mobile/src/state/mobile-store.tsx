@@ -17,6 +17,7 @@ import {
   type NotificationEventPayload,
 } from '../detection/notification-pipeline';
 import {
+  deleteLocalTransaction,
   loadLocalPending,
   loadLocalTransactions,
   removeLocalPending,
@@ -28,6 +29,8 @@ import {
   fetchMobileLedgerFromSupabase,
   mobileSupabase,
   pushTransactionToSupabase,
+  reverseTransactionInSupabase,
+  updateTransactionInSupabase,
 } from '../lib/supabase';
 
 export interface ManualEntryInput {
@@ -50,6 +53,8 @@ interface MobileStoreValue {
   confirmPending: (item: PendingDetectedTransaction, categoryName: string, reason?: string) => Promise<void>;
   rejectPending: (id: string) => void;
   addManualTransaction: (input: ManualEntryInput) => Promise<void>;
+  updateTransaction: (tx: Transaction) => Promise<void>;
+  deleteOrReverseTransaction: (tx: Transaction) => Promise<void>;
   triggerTestPrompt: (app: 'google_pay' | 'phonepe') => void;
   signInWithSupabase: (email: string, password: string) => Promise<string | null>;
   signOutFromSupabase: () => Promise<void>;
@@ -260,6 +265,26 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
     }
   };
 
+  const updateTransaction = async (updated: Transaction) => {
+    saveLocalTransaction(updated);
+    setTransactions((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    if (userEmail) {
+      await updateTransactionInSupabase(updated);
+      void refreshLedger();
+    }
+  };
+
+  const deleteOrReverseTransaction = async (tx: Transaction) => {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tx.id);
+    if (userEmail && isUuid && tx.status === 'posted') {
+      await reverseTransactionInSupabase(tx.id);
+      await refreshLedger();
+    } else {
+      deleteLocalTransaction(tx.id);
+      setTransactions((prev) => prev.filter((t) => t.id !== tx.id));
+    }
+  };
+
   const triggerTestPrompt = (app: 'google_pay' | 'phonepe') => {
     const parsed = parsePaymentNotification('user-aryan', 'primary', {
       packageName:
@@ -303,6 +328,8 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
         confirmPending,
         rejectPending,
         addManualTransaction,
+        updateTransaction,
+        deleteOrReverseTransaction,
         triggerTestPrompt,
         signInWithSupabase,
         signOutFromSupabase,

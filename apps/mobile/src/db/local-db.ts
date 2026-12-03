@@ -53,6 +53,16 @@ export function saveLocalTransaction(tx: Transaction): void {
   }
 }
 
+export function deleteLocalTransaction(id: string): void {
+  const db = getDb();
+  if (!db) return;
+  try {
+    db.runSync('DELETE FROM local_transactions WHERE id = ?', [id]);
+  } catch {
+    // Ignore
+  }
+}
+
 export function replaceLocalTransactions(txs: Transaction[]): void {
   const db = getDb();
   if (!db) return;

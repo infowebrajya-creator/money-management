@@ -194,3 +194,45 @@ export async function pushTransactionToSupabase(tx: Transaction): Promise<string
 
   return String(txId);
 }
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function updateTransactionInSupabase(tx: Transaction): Promise<void> {
+  if (!UUID_REGEX.test(tx.id)) return;
+  const { data: userRes } = await mobileSupabase.auth.getUser();
+  if (!userRes.user) return;
+
+  const kind = tx.transactionType === 'income' || tx.transactionType === 'refund' ? 'income' : 'expense';
+  const { data: cats } = await mobileSupabase
+    .from('categories')
+    .select('id, name')
+    .eq('kind', kind);
+
+  const matchedCat =
+    cats?.find((c) => c.name.toLowerCase() === tx.categoryName.toLowerCase()) ??
+    cats?.find((c) => c.name.toLowerCase() === 'other');
+
+  await mobileSupabase
+    .from('transactions')
+    .update({
+      transaction_type: tx.transactionType,
+      amount_paise: tx.amountPaise,
+      payment_method: tx.paymentMethod,
+      merchant_or_counterparty: tx.merchantOrCounterparty,
+      notes: tx.notes ?? null,
+      category_id: matchedCat?.id ?? null,
+    })
+    .eq('id', tx.id)
+    .eq('user_id', userRes.user.id);
+}
+
+export async function reverseTransactionInSupabase(id: string): Promise<void> {
+  if (!UUID_REGEX.test(id)) return;
+  const { data: userRes } = await mobileSupabase.auth.getUser();
+  if (!userRes.user) return;
+
+  await mobileSupabase.rpc('reverse_transaction_atomic', {
+    p_transaction_id: id,
+    p_reason: 'Reversed from mobile app',
+  });
+}
