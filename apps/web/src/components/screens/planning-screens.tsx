@@ -90,8 +90,12 @@ export function SettingsScreen({ onNavigate }: { onNavigate: (s: ScreenId) => vo
         </Button>
       </Card>
 
-      {/* Quick Shortcuts to Accounts, Cash & Budgets */}
+      {/* Quick Shortcuts to Profile, Accounts, Cash & Budgets */}
       <Card className="divide-y divide-[var(--mm-border)]">
+        <button type="button" onClick={() => onNavigate('profile')} className="flex w-full items-center justify-between py-2.5 text-left text-sm hover:opacity-80">
+          <span className="font-medium">Profile &amp; account</span>
+          <ChevronRight className="h-4 w-4 text-[var(--mm-text-muted)]" strokeWidth={1.5} />
+        </button>
         <button type="button" onClick={() => onNavigate('accounts')} className="flex w-full items-center justify-between py-2.5 text-left text-sm hover:opacity-80">
           <span className="font-medium">Bank accounts</span>
           <ChevronRight className="h-4 w-4 text-[var(--mm-text-muted)]" strokeWidth={1.5} />
@@ -141,22 +145,10 @@ export function SettingsScreen({ onNavigate }: { onNavigate: (s: ScreenId) => vo
 
       <Card className="divide-y divide-[var(--mm-border)]">
         <ToggleRow
-          label="PhonePe & Google Pay detection"
-          desc="Stage incoming PhonePe, GPay, and bank notifications for one-tap confirmation"
-          checked={autoUpi}
-          onChange={() => setAutoUpi(!autoUpi)}
-        />
-        <ToggleRow
           label="Budget threshold alerts"
           desc="Notify when category spending crosses 80% of monthly limit"
           checked={alerts}
           onChange={() => setAlerts(!alerts)}
-        />
-        <ToggleRow
-          label="Biometric app lock"
-          desc="Require fingerprint on Samsung Galaxy S23 resume"
-          checked={bioLock}
-          onChange={() => setBioLock(!bioLock)}
         />
       </Card>
 

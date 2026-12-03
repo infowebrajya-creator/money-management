@@ -3,10 +3,12 @@
 import React from 'react';
 import {
   ArrowLeftRight,
-  BellDot,
   Home,
+  LayoutGrid,
+  PieChart,
   Plus,
   Settings,
+  Wallet,
 } from 'lucide-react';
 import { BrandLogo, Button } from './ui/primitives';
 import { ThemeToggle } from './theme-provider';
@@ -18,25 +20,23 @@ export type ScreenId =
   | 'register'
   | 'onboarding'
   | 'dashboard'
+  | 'pos'
   | 'transactions'
   | 'add-expense'
   | 'add-income'
   | 'accounts'
   | 'cash'
   | 'budgets'
-  | 'savings'
-  | 'analytics'
-  | 'detection'
-  | 'reports'
-  | 'ai-assistant'
   | 'profile'
   | 'settings'
   | 'guide';
 
 const CORE_NAV_ITEMS: { id: ScreenId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: 'dashboard', label: 'Home', icon: Home },
+  { id: 'pos', label: 'Quick POS', icon: LayoutGrid },
   { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { id: 'detection', label: 'Pending', icon: BellDot },
+  { id: 'cash', label: 'Cash', icon: Wallet },
+  { id: 'budgets', label: 'Budgets', icon: PieChart },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 

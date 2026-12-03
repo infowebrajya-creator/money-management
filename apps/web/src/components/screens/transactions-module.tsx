@@ -44,7 +44,6 @@ import {
   saveTransactionToSupabase,
 } from '@/lib/supabase/ledger';
 import { AmountDisplay, Badge, Button, Card, Input, Select } from '../ui/primitives';
-import { OfflineSyncStatusPanel } from './offline-sync-panel';
 import type { ScreenId } from '../app-shell';
 
 interface TransactionFormProps {
@@ -512,7 +511,6 @@ export function TransactionsWorkspace({
           {actionError}
         </div>
       )}
-      <OfflineSyncStatusPanel />
       {/* Summary Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>

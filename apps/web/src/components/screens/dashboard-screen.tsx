@@ -122,8 +122,8 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (s: ScreenId) => v
               <h2 className="text-base font-medium">Income vs. expense</h2>
               <p className="text-xs text-[var(--mm-text-muted)]">Monthly cashflow in INR (transfers excluded)</p>
             </div>
-            <button type="button" onClick={() => onNavigate('analytics')} className="text-xs font-medium text-[#3B6BFF] hover:underline">
-              Analytics
+            <button type="button" onClick={() => onNavigate('pos')} className="text-xs font-medium text-[#3B6BFF] hover:underline">
+              Quick POS
             </button>
           </div>
           <IncomeExpenseChart data={monthlySeries} />
