@@ -14,7 +14,6 @@ import {
   savePendingTagToSupabase,
 } from '@/lib/supabase/ledger';
 import { Badge, Button, Card } from '../ui/primitives';
-import { AndroidApkDownloadCard } from './android-apk-card';
 import { QuickTagSheet, type ConfirmedTagResult } from './quick-tag-sheet';
 
 interface TaggedEntry extends PendingDetectedTransaction {
@@ -199,8 +198,6 @@ export function DetectionModule() {
           </div>
         )}
       </Card>
-
-      <AndroidApkDownloadCard />
 
       <Card className="flex items-center gap-3 text-xs text-[var(--mm-text-secondary)]">
         <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--mm-success)]" strokeWidth={1.5} />
