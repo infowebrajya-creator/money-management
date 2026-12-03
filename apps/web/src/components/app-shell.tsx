@@ -31,13 +31,18 @@ export type ScreenId =
   | 'settings'
   | 'guide';
 
-const CORE_NAV_ITEMS: { id: ScreenId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
-  { id: 'dashboard', label: 'Home', icon: Home },
-  { id: 'pos', label: 'Quick POS', icon: LayoutGrid },
-  { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { id: 'cash', label: 'Cash', icon: Wallet },
-  { id: 'budgets', label: 'Budgets', icon: PieChart },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const CORE_NAV_ITEMS: {
+  id: ScreenId;
+  label: string;
+  mobileLabel: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+}[] = [
+  { id: 'dashboard', label: 'Home', mobileLabel: 'Home', icon: Home },
+  { id: 'pos', label: 'Quick POS', mobileLabel: 'POS', icon: LayoutGrid },
+  { id: 'transactions', label: 'Transactions', mobileLabel: 'History', icon: ArrowLeftRight },
+  { id: 'cash', label: 'Cash', mobileLabel: 'Cash', icon: Wallet },
+  { id: 'budgets', label: 'Budgets', mobileLabel: 'Budgets', icon: PieChart },
+  { id: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: Settings },
 ];
 
 export function AppShell({
@@ -139,12 +144,12 @@ export function AppShell({
         <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 animate-fade-up">{children}</main>
       </div>
 
-      {/* Mobile Bottom Navigation — 4 Simple Core Tabs */}
+      {/* Mobile Bottom Navigation — Single Clean Row */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--mm-border)] bg-[var(--mm-surface)]/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--mm-border)] bg-[var(--mm-surface)]/95 px-1.5 py-1.5 backdrop-blur-md lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 items-center">
+        <div className="mx-auto grid max-w-lg grid-cols-6 items-center">
           {CORE_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeScreen === item.id;
@@ -153,12 +158,12 @@ export function AppShell({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-normal transition-colors duration-150 ${
+                className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition-colors duration-150 ${
                   active ? 'text-[#3B6BFF]' : 'text-[var(--mm-text-muted)]'
                 }`}
               >
                 <Icon className="h-4 w-4" strokeWidth={1.5} />
-                <span>{item.label}</span>
+                <span className="truncate">{item.mobileLabel}</span>
               </button>
             );
           })}
