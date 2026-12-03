@@ -242,7 +242,10 @@ export default function TransactionsScreen() {
                     {isIncome ? '+' : '-'}
                     {formatINR(tx.amountPaise, { showDecimals: false })}
                   </Text>
-                  <Pencil color="#6B7892" size={13} />
+                  <View style={styles.editPill}>
+                    <Pencil color="#3B6BFF" size={11} />
+                    <Text style={styles.editPillText}>Edit</Text>
+                  </View>
                 </View>
               </Pressable>
             );
@@ -435,6 +438,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  editPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#121826',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  editPillText: { color: '#3B6BFF', fontSize: 11, fontWeight: '600' },
   rowTitle: { color: '#F3F6FC', fontSize: 14, fontWeight: '500' },
   sub: { color: '#6B7892', fontSize: 12 },
   rowAmount: { fontSize: 14, fontWeight: '600' },

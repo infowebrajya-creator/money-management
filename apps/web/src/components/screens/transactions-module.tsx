@@ -189,7 +189,9 @@ export function ReusableTransactionForm({
         <div>
           <h2 className="text-lg font-bold">
             {initialDraft
-              ? 'Edit Draft Transaction'
+              ? initialDraft.status === 'draft'
+                ? 'Edit Draft Transaction'
+                : 'Edit Payment'
               : isIncomeMode
                 ? 'Record Income / Refund'
                 : 'Record Expense'}
@@ -342,7 +344,7 @@ export function ReusableTransactionForm({
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="primary">
-            <Check className="h-4 w-4" /> {initialDraft ? 'Update Draft' : 'Save Transaction'}
+            <Check className="h-4 w-4" /> {initialDraft ? 'Save Changes' : 'Save Transaction'}
           </Button>
         </div>
       </form>
@@ -600,9 +602,9 @@ export function TransactionsWorkspace({
 
               <div className="flex items-center gap-3">
                 <AmountDisplay paise={tx.amountPaise} type={tx.transactionType} className="text-base" />
-                {canEditTransaction(tx) && (
+                {(canEditTransaction(tx) || (tx.status !== 'voided' && tx.transactionType !== 'transfer')) && (
                   <Button variant="outline" size="sm" onClick={() => setEditingDraft(tx)}>
-                    <Edit3 className="h-3.5 w-3.5" />
+                    <Edit3 className="h-3.5 w-3.5" /> Edit
                   </Button>
                 )}
                 {canDeleteTransaction(tx) && (
