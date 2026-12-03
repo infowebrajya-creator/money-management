@@ -165,6 +165,14 @@ export default function SettingsScreen() {
           Also set Settings → Apps → My Money → Battery → Unrestricted so One UI does not pause Google Pay or PhonePe detection.
         </Text>
       </View>
+
+      {/* App Version Card */}
+      <View style={styles.card}>
+        <Text style={styles.title}>App Version</Text>
+        <Text style={styles.sub}>
+          My Money Android · v{(require('../../app.json') as { expo: { version: string } }).expo.version}
+        </Text>
+      </View>
     </ScrollView>
   );
 }
