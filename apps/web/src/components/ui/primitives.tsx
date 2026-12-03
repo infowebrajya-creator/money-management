@@ -36,7 +36,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-[var(--mm-border)] bg-[var(--mm-surface)] dark:shadow-none shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors duration-150 ${padding} ${className}`}
+      className={`rounded-[20px] border border-[var(--mm-border)] bg-[var(--mm-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none transition-colors duration-150 ${padding} ${className}`}
     >
       {children}
     </div>
@@ -56,17 +56,17 @@ export function Button({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const variants: Record<ButtonVariant, string> = {
-    primary: 'bg-[#2855E8] text-white hover:bg-[#1F46C7]',
+    primary: 'bg-[#007AFF] dark:bg-[#0A84FF] text-white hover:opacity-90',
     navy: 'bg-[var(--mm-text-primary)] text-[var(--mm-bg)] hover:opacity-90',
-    gold: 'bg-[#C9A45C] text-[#0A0D14] hover:bg-[#B89249] font-medium',
-    outline: 'border border-[var(--mm-border)] bg-[var(--mm-surface-subtle)] text-[var(--mm-text-primary)] hover:bg-[var(--mm-border)]',
+    gold: 'bg-[#FF9500] text-white hover:opacity-90 font-medium',
+    outline: 'border border-[var(--mm-border)] bg-[var(--mm-surface-subtle)]/70 text-[var(--mm-text-primary)] hover:bg-[var(--mm-surface-subtle)]',
     ghost: 'bg-transparent text-[var(--mm-text-secondary)] hover:bg-[var(--mm-surface-subtle)] hover:text-[var(--mm-text-primary)]',
     danger: 'bg-[var(--mm-expense)] text-white hover:opacity-90',
   };
   const sizes = {
-    sm: 'h-8 px-3 text-xs rounded-lg',
-    md: 'h-9 px-4 text-sm rounded-lg',
-    lg: 'h-11 px-5 text-sm rounded-[10px]',
+    sm: 'h-8 px-3.5 text-xs rounded-full',
+    md: 'h-9 px-4 text-sm rounded-xl',
+    lg: 'h-11 px-5 text-sm rounded-2xl',
   };
 
   return (

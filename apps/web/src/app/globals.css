@@ -3,58 +3,60 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --mm-navy: #101B33;
-  --mm-blue: #2855E8;
-  --mm-gold: #C9A45C;
-  --mm-bg: #F5F7FA;
+  --mm-navy: #1C1C1E;
+  --mm-blue: #007AFF;
+  --mm-gold: #FF9500;
+  --mm-bg: #F2F2F7;
   --mm-surface: #FFFFFF;
-  --mm-surface-subtle: #ECEFF4;
-  --mm-text-primary: #111827;
-  --mm-text-secondary: #4B5565;
-  --mm-text-muted: #6B7487;
-  --mm-border: rgba(17, 24, 39, 0.08);
-  --mm-success: #16A34A;
-  --mm-expense: #DC2626;
+  --mm-surface-subtle: #E5E5EA;
+  --mm-text-primary: #000000;
+  --mm-text-secondary: #3C3C43;
+  --mm-text-muted: #8E8E93;
+  --mm-border: rgba(60, 60, 67, 0.12);
+  --mm-success: #34C759;
+  --mm-expense: #FF3B30;
 }
 
 .dark {
   --mm-bg: #000000;
-  --mm-surface: #0A0D14;
-  --mm-surface-subtle: #121826;
-  --mm-text-primary: #F3F6FC;
-  --mm-text-secondary: #9AA6BE;
-  --mm-text-muted: #6B7892;
-  --mm-border: rgba(243, 246, 252, 0.08);
-  --mm-success: #4CC38A;
-  --mm-expense: #E5484D;
+  --mm-surface: #1C1C1E;
+  --mm-surface-subtle: #2C2C2E;
+  --mm-blue: #0A84FF;
+  --mm-text-primary: #FFFFFF;
+  --mm-text-secondary: #EBEBF5;
+  --mm-text-muted: #8E8E93;
+  --mm-border: rgba(255, 255, 255, 0.1);
+  --mm-success: #30D158;
+  --mm-expense: #FF453A;
 }
 
 .dark[data-dark-preset='obsidian-gold'] {
-  --mm-bg: #050507;
-  --mm-surface: #0D0F14;
-  --mm-surface-subtle: #161922;
-  --mm-text-primary: #F8FAFC;
-  --mm-text-secondary: #94A3B8;
-  --mm-text-muted: #64748B;
-  --mm-border: rgba(248, 250, 252, 0.08);
+  --mm-bg: #000000;
+  --mm-surface: #1C1C1E;
+  --mm-surface-subtle: #2C2C2E;
+  --mm-text-primary: #FFFFFF;
+  --mm-text-secondary: #D1D1D6;
+  --mm-text-muted: #8E8E93;
+  --mm-border: rgba(255, 255, 255, 0.1);
 }
 
 .dark[data-dark-preset='graphite-emerald'] {
-  --mm-bg: #07090A;
-  --mm-surface: #0F1315;
-  --mm-surface-subtle: #171D20;
-  --mm-text-primary: #F1F5F9;
-  --mm-text-secondary: #8A9BA8;
-  --mm-text-muted: #64748B;
-  --mm-border: rgba(241, 245, 249, 0.08);
+  --mm-bg: #090A0B;
+  --mm-surface: #16181A;
+  --mm-surface-subtle: #24272A;
+  --mm-text-primary: #F2F2F7;
+  --mm-text-secondary: #AEAEB2;
+  --mm-text-muted: #8E8E93;
+  --mm-border: rgba(255, 255, 255, 0.1);
 }
 
 html,
 body {
   background-color: var(--mm-bg);
   color: var(--mm-text-primary);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .tabular-nums {

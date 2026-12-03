@@ -174,23 +174,23 @@ export function PosQuickEntryModule() {
 
   return (
     <div className="space-y-5">
-      {/* Header + Expense/Income Toggle */}
+      {/* Header + Apple Segmented Control */}
       <Card className="flex flex-wrap items-center justify-between gap-3" padding="p-4">
         <div>
-          <h2 className="text-base font-medium">Quick POS Entry</h2>
+          <h2 className="text-base font-semibold tracking-tight">Quick POS</h2>
           <p className="text-xs text-[var(--mm-text-muted)]">
-            Tap any square tile to record a payment in 2 seconds
+            Tap any tile to log a payment instantly
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-xl bg-[var(--mm-surface-subtle)] p-1">
+        <div className="flex items-center gap-1 rounded-full bg-[var(--mm-surface-subtle)] p-1">
           <button
             type="button"
             onClick={() => setMode('expense')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
               mode === 'expense'
-                ? 'bg-[#E05252] text-white'
-                : 'text-[var(--mm-text-secondary)] hover:text-[var(--mm-text-primary)]'
+                ? 'bg-[var(--mm-surface)] text-[#FF3B30] shadow-sm dark:text-[#FF453A]'
+                : 'text-[var(--mm-text-muted)] hover:text-[var(--mm-text-primary)]'
             }`}
           >
             Expense
@@ -198,10 +198,10 @@ export function PosQuickEntryModule() {
           <button
             type="button"
             onClick={() => setMode('income')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
               mode === 'income'
-                ? 'bg-[#16A36A] text-white'
-                : 'text-[var(--mm-text-secondary)] hover:text-[var(--mm-text-primary)]'
+                ? 'bg-[var(--mm-surface)] text-[#34C759] shadow-sm dark:text-[#30D158]'
+                : 'text-[var(--mm-text-muted)] hover:text-[var(--mm-text-primary)]'
             }`}
           >
             Income
@@ -221,7 +221,7 @@ export function PosQuickEntryModule() {
         </div>
       )}
 
-      {/* Square POS Tiles Grid */}
+      {/* Square POS Tiles Grid (Apple Squircle Style) */}
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
         {tiles.map((tile) => {
           const Icon = tile.icon;
@@ -230,15 +230,15 @@ export function PosQuickEntryModule() {
               key={tile.name}
               type="button"
               onClick={() => openTile(tile)}
-              className="group flex aspect-square flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--mm-border)] bg-[var(--mm-surface)] p-3 text-center transition-all duration-150 hover:border-[#2855E8] hover:bg-[var(--mm-surface-subtle)] active:scale-95"
+              className="group flex aspect-square flex-col items-center justify-center gap-2.5 rounded-[22px] border border-[var(--mm-border)] bg-[var(--mm-surface)] p-3 text-center shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-150 hover:border-[#007AFF]/50 active:scale-95 dark:shadow-none"
             >
               <div
-                className="flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-150 group-hover:scale-105"
-                style={{ backgroundColor: `${tile.color}20`, color: tile.color }}
+                className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-150 group-hover:scale-105"
+                style={{ backgroundColor: `${tile.color}1C`, color: tile.color }}
               >
-                <Icon className="h-5 w-5" strokeWidth={1.75} />
+                <Icon className="h-5 w-5" strokeWidth={1.85} />
               </div>
-              <span className="line-clamp-1 text-xs font-medium text-[var(--mm-text-primary)]">
+              <span className="line-clamp-1 text-xs font-semibold tracking-tight text-[var(--mm-text-primary)]">
                 {tile.name}
               </span>
             </button>
@@ -246,10 +246,11 @@ export function PosQuickEntryModule() {
         })}
       </div>
 
-      {/* POS Amount & Checkout Modal */}
+      {/* Apple iOS Bottom Sheet Checkout */}
       {selectedTile && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 sm:items-center">
-          <Card className="w-full max-w-md space-y-4" padding="p-6">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <Card className="w-full max-w-md space-y-4 rounded-b-none rounded-t-[28px] sm:rounded-[24px]" padding="p-6">
+            <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-[var(--mm-surface-subtle)] sm:hidden" />
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div
