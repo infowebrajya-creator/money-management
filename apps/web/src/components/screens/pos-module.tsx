@@ -5,7 +5,7 @@ import {
   BookOpen,
   Briefcase,
   Car,
-  Check,
+  ChevronLeft,
   Circle,
   Cpu,
   Film,
@@ -18,7 +18,6 @@ import {
   Smartphone,
   Tag,
   Utensils,
-  X,
   Zap,
 } from 'lucide-react';
 import type { Account, Category, PaymentMethod, Transaction } from '@mymoney/shared-types';
@@ -28,7 +27,7 @@ import {
   saveAccountToSupabase,
   saveTransactionToSupabase,
 } from '@/lib/supabase/ledger';
-import { Badge, Button, Card, Input } from '../ui/primitives';
+import { Card } from '../ui/primitives';
 
 interface PosTile {
   name: string;
@@ -60,7 +59,7 @@ const INCOME_TILES: PosTile[] = [
   { name: 'Other', color: '#697386', icon: Circle },
 ];
 
-const QUICK_AMOUNTS = [50, 100, 200, 500, 1000];
+const QUICK_AMOUNTS = [100, 250, 500];
 
 export function PosQuickEntryModule() {
   const [mode, setMode] = useState<'expense' | 'income'>('expense');
@@ -71,7 +70,6 @@ export function PosQuickEntryModule() {
   const [amountRupees, setAmountRupees] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [accountId, setAccountId] = useState('');
-  const [merchant, setMerchant] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -90,7 +88,6 @@ export function PosQuickEntryModule() {
   const openTile = (tile: PosTile) => {
     setSelectedTile(tile);
     setAmountRupees('');
-    setMerchant('');
     setNotes('');
     setPaymentMethod(mode === 'income' ? 'bank_transfer' : 'upi');
     setFeedback(null);
@@ -106,7 +103,7 @@ export function PosQuickEntryModule() {
     if (!selectedTile || saving) return;
     const rupees = Number(amountRupees);
     if (!rupees || rupees <= 0) {
-      setFeedback({ type: 'err', text: 'Enter a valid amount in ₹.' });
+      setFeedback({ type: 'err', text: 'Enter an amount greater than ₹0.' });
       return;
     }
 
@@ -146,7 +143,7 @@ export function PosQuickEntryModule() {
         amountPaise,
         currencyCode: 'INR',
         paymentMethod,
-        merchantOrCounterparty: merchant.trim() || selectedTile.name,
+        merchantOrCounterparty: selectedTile.name,
         notes: notes.trim() || undefined,
         occurredAt: new Date().toISOString(),
         status: 'posted',
@@ -159,7 +156,7 @@ export function PosQuickEntryModule() {
 
       setFeedback({
         type: 'ok',
-        text: `Saved ${formatINR(amountPaise, { showDecimals: false })} under ${selectedTile.name}.`,
+        text: `Saved ${formatINR(amountPaise, { showDecimals: false })} · ${selectedTile.name}`,
       });
       setSelectedTile(null);
     } catch (err) {
@@ -171,6 +168,133 @@ export function PosQuickEntryModule() {
       setSaving(false);
     }
   };
+
+  // Dedicated minimal Apple Cash-style entry view when a tile is selected
+  if (selectedTile) {
+    const Icon = selectedTile.icon;
+    const previewRupees = Number(amountRupees);
+    const saveLabel =
+      previewRupees > 0
+        ? `Save ${formatINR(Math.round(previewRupees * 100), { showDecimals: false })}`
+        : 'Save Payment';
+
+    return (
+      <div className="mx-auto max-w-md space-y-6 py-2 animate-fade-up">
+        {/* Minimal Top Header */}
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setSelectedTile(null)}
+            className="inline-flex items-center gap-1 rounded-full py-1 pr-3 text-sm font-medium text-[#007AFF] dark:text-[#0A84FF] hover:opacity-80"
+          >
+            <ChevronLeft className="h-5 w-5" strokeWidth={2} />
+            Back
+          </button>
+
+          <div className="flex items-center gap-2 rounded-full bg-[var(--mm-surface)] px-3.5 py-1.5 border border-[var(--mm-border)]">
+            <span
+              className="flex h-5 w-5 items-center justify-center rounded-full"
+              style={{ backgroundColor: `${selectedTile.color}20`, color: selectedTile.color }}
+            >
+              <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+            </span>
+            <span className="text-xs font-semibold">{selectedTile.name}</span>
+          </div>
+
+          <div className="w-14" />
+        </div>
+
+        <form onSubmit={handleSave} className="space-y-6">
+          {/* Hero Centered Amount */}
+          <div className="py-6 text-center">
+            <div className="inline-flex items-baseline justify-center gap-1">
+              <span className="text-3xl font-semibold text-[var(--mm-text-muted)]">₹</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                autoFocus
+                value={amountRupees}
+                onChange={(e) => {
+                  const clean = e.target.value.replace(/[^0-9.]/g, '');
+                  setAmountRupees(clean);
+                }}
+                placeholder="0"
+                aria-label="Amount in rupees"
+                className="w-44 bg-transparent text-center text-5xl font-bold tracking-tight tabular-nums text-[var(--mm-text-primary)] placeholder:text-[var(--mm-text-muted)]/50 focus:outline-none"
+              />
+            </div>
+
+            <div className="mt-5 flex justify-center gap-2">
+              {QUICK_AMOUNTS.map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => addQuickAmount(amt)}
+                  className="rounded-full border border-[var(--mm-border)] bg-[var(--mm-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--mm-text-secondary)] transition-colors hover:border-[#007AFF]/40 active:scale-95"
+                >
+                  +₹{amt}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 1-Row Segmented Payment Method */}
+          <div className="grid grid-cols-3 gap-1 rounded-full bg-[var(--mm-surface-subtle)] p-1">
+            {(['upi', 'cash', 'bank_transfer'] as PaymentMethod[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setPaymentMethod(m)}
+                className={`rounded-full py-2 text-xs font-semibold transition-all ${
+                  paymentMethod === m
+                    ? 'bg-[var(--mm-surface)] text-[var(--mm-text-primary)] shadow-sm'
+                    : 'text-[var(--mm-text-muted)]'
+                }`}
+              >
+                {m === 'bank_transfer' ? 'Bank' : m.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
+          {accounts.length > 1 && (
+            <select
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              aria-label="Account"
+              className="w-full rounded-2xl border border-[var(--mm-border)] bg-[var(--mm-surface)] px-4 py-3 text-sm text-[var(--mm-text-primary)] focus:outline-none"
+            >
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({formatINR(a.balancePaise, { showDecimals: false })})
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Single Minimal Note Input */}
+          <input
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Add a note (optional)"
+            className="w-full rounded-2xl border border-[var(--mm-border)] bg-[var(--mm-surface)] px-4 py-3 text-center text-sm text-[var(--mm-text-primary)] placeholder:text-[var(--mm-text-muted)] focus:border-[#007AFF] focus:outline-none"
+          />
+
+          {feedback?.type === 'err' && (
+            <p className="text-center text-xs text-[#FF3B30]">{feedback.text}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full rounded-full bg-[#007AFF] py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.99] disabled:opacity-50 dark:bg-[#0A84FF]"
+          >
+            {saving ? 'Saving...' : saveLabel}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -245,126 +369,6 @@ export function PosQuickEntryModule() {
           );
         })}
       </div>
-
-      {/* Apple iOS Bottom Sheet Checkout */}
-      {selectedTile && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-          <Card className="w-full max-w-md space-y-4 rounded-b-none rounded-t-[28px] sm:rounded-[24px]" padding="p-6">
-            <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-[var(--mm-surface-subtle)] sm:hidden" />
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div
-                  className="flex h-9 w-9 items-center justify-center rounded-xl"
-                  style={{ backgroundColor: `${selectedTile.color}20`, color: selectedTile.color }}
-                >
-                  <selectedTile.icon className="h-4 w-4" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold">{selectedTile.name}</h3>
-                  <Badge tone={mode === 'income' ? 'success' : 'expense'}>
-                    {mode === 'income' ? 'Income' : 'Expense'}
-                  </Badge>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedTile(null)}
-                aria-label="Close"
-                className="rounded-lg p-1.5 text-[var(--mm-text-muted)] hover:bg-[var(--mm-surface-subtle)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSave} className="space-y-4">
-              <Input
-                label="Amount (₹ INR)"
-                type="number"
-                step="0.01"
-                autoFocus
-                value={amountRupees}
-                onChange={(e) => setAmountRupees(e.target.value)}
-                placeholder="0"
-                className="text-2xl font-bold tabular-nums"
-              />
-
-              <div className="flex flex-wrap gap-1.5">
-                {QUICK_AMOUNTS.map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => addQuickAmount(amt)}
-                    className="rounded-lg border border-[var(--mm-border)] bg-[var(--mm-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--mm-text-secondary)] hover:text-[var(--mm-text-primary)]"
-                  >
-                    +₹{amt}
-                  </button>
-                ))}
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="block text-xs text-[var(--mm-text-secondary)]">Payment Method</span>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['upi', 'cash', 'bank_transfer'] as PaymentMethod[]).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setPaymentMethod(m)}
-                      className={`rounded-xl border py-2 text-xs font-semibold transition-colors ${
-                        paymentMethod === m
-                          ? 'border-[#2855E8] bg-[#2855E8] text-white'
-                          : 'border-[var(--mm-border)] bg-[var(--mm-surface-subtle)] text-[var(--mm-text-secondary)]'
-                      }`}
-                    >
-                      {m === 'bank_transfer' ? 'Bank' : m.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {accounts.length > 0 && (
-                <div className="space-y-1">
-                  <span className="block text-xs text-[var(--mm-text-secondary)]">Account</span>
-                  <select
-                    value={accountId}
-                    onChange={(e) => setAccountId(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--mm-border)] bg-[var(--mm-bg)] px-3 py-2 text-sm text-[var(--mm-text-primary)]"
-                  >
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({formatINR(a.balancePaise, { showDecimals: false })})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input
-                  label="Merchant / Where (optional)"
-                  value={merchant}
-                  onChange={(e) => setMerchant(e.target.value)}
-                  placeholder={`e.g. ${selectedTile.name}`}
-                />
-                <Input
-                  label="Note (optional)"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional reason"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="button" variant="outline" onClick={() => setSelectedTile(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" disabled={saving}>
-                  <Check className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Payment'}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
-      )}
     </div>
   );
 }
