@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  AppState,
   NativeModules,
+  PermissionsAndroid,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useMobileStore } from '../../src/state/mobile-store';
 
 export default function SettingsScreen() {
@@ -17,13 +21,55 @@ export default function SettingsScreen() {
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [granted, setGranted] = useState<boolean | null>(null);
+  const [postNotifGranted, setPostNotifGranted] = useState<boolean | null>(null);
+  const [lastCaptured, setLastCaptured] = useState<string | null>(null);
   const mod = NativeModules.MyMoneyNotificationModule;
 
-  useEffect(() => {
+  const checkPermissions = useCallback(async () => {
     if (mod?.isPermissionGranted) {
-      void mod.isPermissionGranted().then(setGranted);
+      try {
+        const res = await mod.isPermissionGranted();
+        setGranted(Boolean(res));
+      } catch {
+        setGranted(null);
+      }
+    }
+    if (mod?.getLastCapturedInfo) {
+      try {
+        const info = await mod.getLastCapturedInfo();
+        setLastCaptured(typeof info === 'string' && info.length > 0 ? info : null);
+      } catch {
+        setLastCaptured(null);
+      }
+    }
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      const hasPost = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+      );
+      setPostNotifGranted(hasPost);
+    } else {
+      setPostNotifGranted(true);
     }
   }, [mod]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void checkPermissions();
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void checkPermissions();
+      });
+      return () => sub.remove();
+    }, [checkPermissions]),
+  );
+
+  const requestPostNotifs = async () => {
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      const res = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+      );
+      setPostNotifGranted(res === PermissionsAndroid.RESULTS.GRANTED);
+    }
+  };
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -87,17 +133,34 @@ export default function SettingsScreen() {
       <View style={styles.card}>
         <Text style={styles.title}>Samsung S23 Notification Access</Text>
         <Text style={styles.sub}>
-          Status:{' '}
+          Listener access:{' '}
           <Text style={{ color: granted ? '#16A36A' : '#C9A45C', fontWeight: '600' }}>
             {granted === null ? 'Check on Android device' : granted ? 'Granted' : 'Not granted'}
           </Text>
         </Text>
+        <Text style={styles.sub}>
+          Alert pop-ups:{' '}
+          <Text style={{ color: postNotifGranted ? '#16A36A' : '#C9A45C', fontWeight: '600' }}>
+            {postNotifGranted ? 'Allowed' : 'Blocked — tap below to allow'}
+          </Text>
+        </Text>
+        {lastCaptured && (
+          <Text style={styles.sub}>Last captured: {lastCaptured}</Text>
+        )}
+
         <Pressable
           style={styles.primaryBtn}
           onPress={() => mod?.openNotificationSettings?.()}
         >
           <Text style={styles.primaryBtnText}>Open Android Notification Access</Text>
         </Pressable>
+
+        {postNotifGranted === false && (
+          <Pressable style={styles.outlineBtn} onPress={() => void requestPostNotifs()}>
+            <Text style={styles.outlineBtnText}>Allow Notification Pop-ups</Text>
+          </Pressable>
+        )}
+
         <Text style={styles.sub}>
           Also set Settings → Apps → My Money → Battery → Unrestricted so One UI does not pause Google Pay or PhonePe detection.
         </Text>

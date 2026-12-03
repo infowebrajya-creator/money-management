@@ -1,12 +1,21 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { NativeEventEmitter, NativeModules } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  AppState,
+  NativeEventEmitter,
+  NativeModules,
+  PermissionsAndroid,
+  Platform,
+} from 'react-native';
 import * as Linking from 'expo-linking';
 import {
   parsePaymentNotification,
   type PendingDetectedTransaction,
 } from '@mymoney/transaction-engine';
 import type { Account, PaymentMethod, Transaction } from '@mymoney/shared-types';
-import { processAndroidNotificationEvent } from '../detection/notification-pipeline';
+import {
+  processAndroidNotificationEvent,
+  type NotificationEventPayload,
+} from '../detection/notification-pipeline';
 import {
   loadLocalPending,
   loadLocalTransactions,
@@ -56,6 +65,46 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
   const [activeTagItem, setActiveTagItem] = useState<PendingDetectedTransaction | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const pendingRef = useRef<PendingDetectedTransaction[]>([]);
+  pendingRef.current = pending;
+
+  const enqueueParsedEvents = useCallback((events: NotificationEventPayload[]) => {
+    if (events.length === 0) return;
+    const newlyAdded: PendingDetectedTransaction[] = [];
+    let workingList = [...pendingRef.current];
+
+    for (const ev of events) {
+      const parsed = processAndroidNotificationEvent('user-aryan', 'primary', ev, workingList);
+      if (parsed) {
+        const alreadyQueued = workingList.some(
+          (p) => p.fingerprintHash === parsed.fingerprintHash && Math.abs(new Date(p.occurredAt).getTime() - new Date(parsed.occurredAt).getTime()) < 5000,
+        );
+        if (!alreadyQueued) {
+          saveLocalPending(parsed);
+          workingList = [parsed, ...workingList];
+          newlyAdded.push(parsed);
+        }
+      }
+    }
+
+    if (newlyAdded.length > 0) {
+      setPending(workingList);
+      setActiveTagItem(newlyAdded[0] ?? null);
+    }
+  }, []);
+
+  const drainNativeQueue = useCallback(async () => {
+    const mod = NativeModules.MyMoneyNotificationModule;
+    if (!mod?.consumeQueuedNotifications) return;
+    try {
+      const queued = (await mod.consumeQueuedNotifications()) as NotificationEventPayload[];
+      if (Array.isArray(queued) && queued.length > 0) {
+        enqueueParsedEvents(queued);
+      }
+    } catch {
+      // Ignore native bridge error
+    }
+  }, [enqueueParsedEvents]);
 
   const refreshLedger = useCallback(async () => {
     setSyncing(true);
@@ -75,11 +124,24 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
     }
   }, []);
 
-  // Load SQLite cache & restore Supabase session on mount
+  // Load SQLite cache, request Android 13+ notification permission, drain native queue, and restore session
   useEffect(() => {
+    const initialPending = loadLocalPending();
+    pendingRef.current = initialPending;
     setTransactions(loadLocalTransactions());
-    setPending(loadLocalPending());
+    setPending(initialPending);
     void refreshLedger();
+    void drainNativeQueue();
+
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      void PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    }
+
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void drainNativeQueue();
+      }
+    });
 
     const { data: listener } = mobileSupabase.auth.onAuthStateChange((_event, session) => {
       setUserEmail(session?.user?.email ?? null);
@@ -87,24 +149,22 @@ export function MobileStoreProvider({ children }: { children: React.ReactNode })
         void refreshLedger();
       }
     });
-    return () => listener.subscription.unsubscribe();
-  }, [refreshLedger]);
+    return () => {
+      appSub.remove();
+      listener.subscription.unsubscribe();
+    };
+  }, [refreshLedger, drainNativeQueue]);
 
   // Listen to live Google Pay / PhonePe notifications from MyMoneyNotificationModule
   useEffect(() => {
     const mod = NativeModules.MyMoneyNotificationModule;
     if (!mod) return;
     const emitter = new NativeEventEmitter(mod);
-    const sub = emitter.addListener('MyMoneyPaymentNotification', (event) => {
-      const parsed = processAndroidNotificationEvent('user-aryan', 'primary', event, pending);
-      if (parsed) {
-        saveLocalPending(parsed);
-        setPending((prev) => [parsed, ...prev]);
-        setActiveTagItem(parsed);
-      }
+    const sub = emitter.addListener('MyMoneyPaymentNotification', (event: NotificationEventPayload) => {
+      enqueueParsedEvents([event]);
     });
     return () => sub.remove();
-  }, [pending]);
+  }, [enqueueParsedEvents]);
 
   // Handle tap on Android notification deep link: mymoney://tag?pkg=...&title=...&body=...&ts=...
   useEffect(() => {

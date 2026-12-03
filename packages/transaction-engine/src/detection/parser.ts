@@ -74,8 +74,8 @@ export function parsePaymentNotification(
   const amountPaise = Math.round(numericRupees * 100);
 
   // Direction detection
-  const isCredit = /\b(received|credited|deposited|cashback|refund)\b/i.test(combined);
-  const isDebit = /\b(paid|debited|sent|spent|withdrawn|transferred)\b/i.test(combined);
+  const isCredit = /\b(received|credited|deposited|cashback|refund|got)\b/i.test(combined);
+  const isDebit = /\b(paid|debited|sent|spent|withdrawn|transferred|payment\s+of)\b/i.test(combined);
   if (!isCredit && !isDebit) return null;
   const direction: 'debit' | 'credit' = isCredit && !isDebit ? 'credit' : 'debit';
 

@@ -12,7 +12,14 @@ const SERVICE_CLASS = 'com.webrajya.mymoney.notifications.MyMoneyNotificationSer
  */
 module.exports = function withNotificationListener(config) {
   config = withAndroidManifest(config, (modConfig) => {
-    const app = modConfig.modResults.manifest.application?.[0];
+    const manifest = modConfig.modResults.manifest;
+    manifest['uses-permission'] = manifest['uses-permission'] ?? [];
+    const postNotifPerm = 'android.permission.POST_NOTIFICATIONS';
+    if (!manifest['uses-permission'].some((p) => p.$?.['android:name'] === postNotifPerm)) {
+      manifest['uses-permission'].push({ $: { 'android:name': postNotifPerm } });
+    }
+
+    const app = manifest.application?.[0];
     if (!app) return modConfig;
 
     app.service = app.service ?? [];
